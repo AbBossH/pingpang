@@ -1,6 +1,8 @@
 const { apiBase, cloudEnv, cloudService } = require('./config');
 
-module.exports = async function request(path, data) {
+const AUTH_PATHS = ['login', 'register', 'auth/wechat'];
+
+async function request(path, data) {
   const sessionKey = cloudEnv ? 'clubSession:' + cloudEnv + ':' + cloudService : 'clubSession';
   const session = wx.getStorageSync(sessionKey);
   const method = data === undefined ? 'GET' : 'POST';
@@ -19,7 +21,8 @@ module.exports = async function request(path, data) {
       throw new Error('云端赛事服务连接失败，请下拉刷新重试');
     }
   } else {
-    if (session) header.Cookie = session;
+    header['X-Club-Client'] = 'miniprogram';
+    if (session) header.Authorization = 'Bearer ' + session;
     response = await new Promise((resolve, reject) => wx.request({
       url: apiBase + path, method, header, data, success: resolve,
       fail() { reject(new Error('连接失败，请检查服务地址和网络后下拉刷新')); }
@@ -28,12 +31,16 @@ module.exports = async function request(path, data) {
   if (response.statusCode < 200 || response.statusCode >= 300) {
     throw new Error((response.data && response.data.error) || '请求失败，请刷新重试');
   }
-  if (path === 'login' || path === 'register') {
-    if (cloudEnv) {
-      const token = response.data && response.data.sessionToken;
-      if (!/^[a-f0-9]{64}$/.test(token || '')) throw new Error('登录会话无效，请核对云端服务版本');
+  if (AUTH_PATHS.includes(path)) {
+    const token = response.data && response.data.sessionToken;
+    if (token && /^[a-f0-9]{64}$/.test(token)) {
       wx.setStorageSync(sessionKey, token);
-      return { ok: true };
+      const safe = { ...response.data };
+      delete safe.sessionToken;
+      return safe;
+    }
+    if (cloudEnv) {
+      throw new Error('登录会话无效，请核对云端服务版本');
     }
     const headers = response.header || {};
     const cookies = [].concat(response.cookies || [], headers['Set-Cookie'] || headers['set-cookie'] || []);
@@ -42,4 +49,23 @@ module.exports = async function request(path, data) {
   }
   if (path === 'logout') wx.removeStorageSync(sessionKey);
   return response.data;
+}
+
+request.wechatLogin = async function wechatLogin(extra = {}) {
+  if (cloudEnv) return request('auth/wechat', extra);
+  const code = await new Promise((resolve, reject) => {
+    if (!wx.login) return reject(new Error('当前环境不支持微信登录'));
+    wx.login({
+      success(res) {
+        if (res && res.code) resolve(res.code);
+        else reject(new Error('未能获取微信登录凭证'));
+      },
+      fail() {
+        reject(new Error('微信登录调起失败，请重试'));
+      },
+    });
+  });
+  return request('auth/wechat', { code, ...extra });
 };
+
+module.exports = request;

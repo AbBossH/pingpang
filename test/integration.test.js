@@ -346,8 +346,23 @@ test('PostgreSQL V2：双轨积分、俱乐部一赛双算、反作弊与合规�
   const clubsAfterPenalty = (await api('clubs')).result;
   assert.equal(clubsAfterPenalty.find(x => x.id === club2.id).suspended, true);
 
-  // 10. WeChat Mini-Program CloudBase Bearer Auth compatibility
-  await t.test('小程序云调用无 Cookie 链路登录、获取双轨数据与退出', async () => {
+  // 10. Phone-only registration/login & WeChat X-WX-OPENID auth + reapply flow
+  const phoneReg = await api('register', {
+    ...details,
+    phone: '13711112222',
+    password: 'phone-password',
+    nickname: '手机馆长',
+  });
+  const phoneCookie = phoneReg.response.headers.get('set-cookie').split(';')[0];
+  const phoneMe = (await api('me', undefined, phoneCookie)).result;
+  assert.equal(phoneMe.nickname, '手机馆长');
+  await api('logout', {}, phoneCookie);
+  const phoneLoginRes = await api('login', { phone: '13711112222', password: 'phone-password' });
+  const phoneLoginCookie = phoneLoginRes.response.headers.get('set-cookie').split(';')[0];
+  assert.equal((await api('me', undefined, phoneLoginCookie)).result.id, phoneMe.id);
+
+  // 11. WeChat Mini-Program CloudBase Bearer Auth + X-WX-OPENID + Reapply onboarding
+  await t.test('小程序云调用微信无邮箱登录、补填实名资料与退出', async () => {
     const storage = new Map();
     const wx = {
       getStorageSync: key => storage.get(key),
@@ -357,7 +372,11 @@ test('PostgreSQL V2：双轨积分、俱乐部一赛双算、反作弊与合规�
         async callContainer({ config, path, method, header, data }) {
           assert.equal(config.env, 'test-env');
           assert.equal(header['X-WX-SERVICE'], 'pingpang-api');
-          const res = await fetch(base + path, { method, headers: header, body: JSON.stringify(data) });
+          const res = await fetch(base + path, {
+            method,
+            headers: { ...header, 'X-WX-OPENID': 'wx_openid_demo_001' },
+            body: data === undefined ? undefined : JSON.stringify(data),
+          });
           return { statusCode: res.status, data: await res.json() };
         },
       },
@@ -367,9 +386,35 @@ test('PostgreSQL V2：双轨积分、俱乐部一赛双算、反作弊与合规�
     runInNewContext(source, { wx, module: client, require: () => ({ cloudEnv: 'test-env', cloudService: 'pingpang-api' }) });
     const request = client.exports;
     assert.equal(await request('me'), null);
-    await request('login', { email: 'alpha@example.test', password: 'local-password' });
-    assert.equal((await request('me')).id, a.id);
+
+    const wxAuth1 = await request.wechatLogin({ nickname: '老陈' });
+    assert.equal(wxAuth1.isNew, true);
+    assert.equal(wxAuth1.needsProfile, true);
+    const wxMe = await request('me');
+    assert.equal(wxMe.nickname, '老陈');
+    assert.equal(wxMe.review_status, 'incomplete');
+
+    await request('reapply', {
+      nickname: '睢宁老陈',
+      real_name: '陈建军',
+      phone: '13852106621',
+      gender: 'M',
+      city: '徐州市',
+      initial_rating: 1350,
+      club_id: flagshipId,
+    });
+    const afterReapply = await request('me');
+    assert.equal(afterReapply.review_status, 'pending');
+    assert.equal(afterReapply.nickname, '睢宁老陈');
+    assert.equal(afterReapply.club_id, flagshipId);
+
+    // Admin approves & repeat login sees needsProfile = false
+    await api(`reviews/${wxMe.id}/approve`, {}, admin.cookie);
+    const wxAuth2 = await request.wechatLogin();
+    assert.equal(wxAuth2.isNew, false);
+    assert.equal(wxAuth2.needsProfile, false);
     assert.ok((await request('clubs')).length >= 2);
+
     const token = storage.get('clubSession:test-env:pingpang-api');
     await request('logout', {});
     assert.equal(storage.size, 0);

@@ -1,0 +1,66 @@
+<view class="shell {{largeFont ? 'large-font' : ''}}">
+  <view class="top-bar">
+    <view class="seg">
+      <view class="seg-item {{rankMode === 'qr' ? 'active' : ''}}" data-mode="qr" bindtap="switchMode">实力榜</view>
+      <view class="seg-item {{rankMode === 'qp' ? 'active' : ''}}" data-mode="qp" bindtap="switchMode">赛季榜</view>
+    </view>
+    <navigator url="/pages/rules/index" class="rule-btn">计分说明</navigator>
+  </view>
+
+  <view class="chips">
+    <view wx:for="{{trackOptions}}" wx:key="key" class="chip {{rankTrack === item.key ? 'active' : ''}}" data-track="{{item.key}}" bindtap="switchTrack">{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loadError}}" class="card">
+    <view class="error">{{loadError}}</view>
+    <button class="plain" bindtap="refresh">重新加载</button>
+  </view>
+  <view wx:elif="{{loading && !loaded}}" class="empty">正在加载排行榜…</view>
+
+  <block wx:elif="{{loaded}}">
+    <view wx:if="{{rankMode === 'qr'}}">
+      <view wx:if="{{ranksQr.length}}" class="panel-list">
+        <view wx:for="{{ranksQr}}" wx:key="id" class="rank-row {{item.isMine ? 'mine' : ''}} {{index === ranksQr.length - 1 ? 'last' : ''}}">
+          <view class="rank-num {{item.rank <= 3 ? 'top' : ''}}">{{item.rank}}</view>
+          <view class="rank-mid">
+            <view class="rank-name-row">
+              <text class="rank-name">{{item.displayName}}</text>
+              <text class="tag">{{item.level}}</text>
+            </view>
+            <view class="sub-text">{{item.metaLine}}</view>
+          </view>
+          <view class="rank-score-box">
+            <text class="rank-score">{{item.rating}}</text>
+            <text class="sub-text">分</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="empty">暂无上榜球友</view>
+    </view>
+
+    <view wx:else>
+      <view wx:if="{{ranksQp.length}}" class="panel-list">
+        <view wx:for="{{ranksQp}}" wx:key="id" class="rank-row {{item.isMine ? 'mine' : ''}} {{index === ranksQp.length - 1 ? 'last' : ''}}">
+          <view class="rank-num {{item.rank <= 3 ? 'top' : ''}}">{{item.rank}}</view>
+          <view class="rank-mid">
+            <view class="rank-name-row">
+              <text class="rank-name">{{item.displayName}}</text>
+              <text wx:if="{{item.champions}}" class="tag amber">{{item.champions}} 冠</text>
+            </view>
+            <view class="sub-text">{{item.metaLine}}</view>
+          </view>
+          <view class="rank-score-box">
+            <text class="rank-score qp">{{item.seasonQp}}</text>
+            <text class="sub-text">分</text>
+          </view>
+        </view>
+      </view>
+      <view wx:else class="empty">暂无赛季积分记录</view>
+    </view>
+
+    <view wx:if="{{ownSummary}}" class="my-bar">
+      <text class="my-bar-name">{{ownSummary.left}}</text>
+      <text class="my-bar-score">{{ownSummary.right}}</text>
+    </view>
+  </block>
+</view>

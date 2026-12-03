@@ -19,3 +19,7 @@ wechat/project.private.config.json
 .DS_Store
 **/.DS_Store
 *.log
+
+# Design canvas local preview runtime files
+.artifact-server.json
+.artifact-server.log

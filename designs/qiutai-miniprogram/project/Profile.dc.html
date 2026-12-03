@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>04 我的战绩</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #191919;
+  background: #F5F6F8;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #1D4E89; text-decoration: none; }
+a:hover { color: #153B68; }
+button { font-family: inherit; cursor: pointer; }
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F5F6F8; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <header style="height: 50px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #EAECEF; padding: 0 14px; display: flex; align-items: center; justify-content: center">
+    <div style="font-size: 17px; font-weight: 600; color: #191919">我的</div>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <div style="width: 46px; height: 46px; border-radius: 50%; background: #EBF2FA; color: {{accent}}; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 700; flex-shrink: 0">陈</div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <div style="font-size: {{ fsTitle }}; font-weight: 600; color: #191919">老陈</div>
+            <div style="font-size: {{ fsSub }}; color: #575B63">进阶组 · 广盛旗舰馆</div>
+          </div>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; color: #057A3D; background: #E9F7EF; padding: 3px 8px; border-radius: 6px; white-space: nowrap">已实名</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: #F5F6F8; border-radius: 10px; padding: 12px 8px; text-align: center">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: {{ fsMetric }}; font-weight: 700; color: {{accent}}; line-height: 1.15">1540</div>
+          <div style="font-size: 12px; color: #575B63">水平分</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: {{ fsMetric }}; font-weight: 700; color: #191919; line-height: 1.15">215</div>
+          <div style="font-size: 12px; color: #575B63">赛季分</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-size: {{ fsMetric }}; font-weight: 700; color: #191919; line-height: 1.15">68%</div>
+          <div style="font-size: 12px; color: #575B63">胜率</div>
+        </div>
+      </div>
+
+      <div style="font-size: {{ fsSub }}; color: #575B63">报名核定分 1510 · 15胜 7负 · 连胜 3 场</div>
+
+      <button type="button" onClick="{{ shareCard }}" style="width: 100%; min-height: 46px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: {{ fsBody }}; font-weight: 600">生成战绩图发微信群</button>
+
+      <sc-if value="{{ shared }}" hint-placeholder-val="{{ false }}">
+        <div style="font-size: 13px; color: #057A3D; background: #E9F7EF; padding: 8px 10px; border-radius: 8px; font-weight: 500">已生成大字战绩卡片，长按保存或直接发到微信群</div>
+      </sc-if>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+      <div style="min-height: 48px; padding: 0 14px; border-bottom: 1px solid #F1F3F6; display: flex; align-items: center; justify-content: space-between; font-size: {{ fsBody }}">
+        <span style="color: #191919; font-weight: 500">实名状态</span>
+        <span style="color: #575B63; font-size: {{ fsSub }}">已实名 138****6621</span>
+      </div>
+
+      <button type="button" onClick="{{ toggleLarge }}" style="width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-bottom: 1px solid #F1F3F6; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-size: {{ fsBody }}; text-align: left">
+        <span style="color: #191919; font-weight: 500">大字显示</span>
+        <span style="font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: {{ largeBg }}; color: {{ largeColor }}">{{ largeLabel }}</span>
+      </button>
+
+      <button type="button" onClick="{{ toggleRules }}" style="width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-bottom: 1px solid #F1F3F6; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; font-size: {{ fsBody }}; text-align: left">
+        <span style="color: #191919; font-weight: 500">积分与分组说明</span>
+        <span style="color: #575B63; font-size: 13px">{{ ruleArrow }}</span>
+      </button>
+
+      <sc-if value="{{ showRules }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 10px 14px; background: #F9FAFB; border-bottom: 1px solid #F1F3F6; font-size: 13px; color: #575B63; line-height: 1.5; display: flex; flex-direction: column; gap: 4px">
+          <div>· 前 5 场分值调得快，之后每场约 ±12 分</div>
+          <div>· 报名按近一年最高分减 60 分卡组，防止高手压分</div>
+        </div>
+      </sc-if>
+
+      <a href="Auth.dc.html" style="min-height: 48px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: {{ fsBody }}; color: #191919">
+        <span style="font-weight: 500">微信登录与资料登记</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#575B63" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18l6-6-6-6"></path>
+        </svg>
+      </a>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 14px; font-weight: 600; color: #575B63; padding: 0 2px">近期战绩</div>
+      <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+        <sc-for list="{{ records }}" as="r" hint-placeholder-count="3">
+          <div style="min-height: 64px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: {{ r.bottomBorder }}">
+            <div style="display: flex; flex-direction: column; gap: 3px">
+              <div style="display: flex; align-items: center; gap: 6px">
+                <span style="font-size: 12px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: {{ r.resBg }}; color: {{ r.resColor }}">{{ r.resTag }}</span>
+                <span style="font-size: {{ fsBody }}; font-weight: 600; color: #191919">{{ r.opponent }}</span>
+                <span style="font-size: {{ fsSub }}; color: #575B63">{{ r.score }}</span>
+              </div>
+              <div style="font-size: 12px; color: #575B63">{{ r.meta }}</div>
+            </div>
+            <div style="font-size: 19px; font-weight: 700; color: {{ r.deltaColor }}; flex-shrink: 0">{{ r.delta }}</div>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+
+  <nav aria-label="底部导航" style="height: 60px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E5E7EB; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="Main.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+        <path d="M16 3v4"></path>
+        <path d="M8 3v4"></path>
+        <path d="M3 10h18"></path>
+      </svg>
+      <span>赛事</span>
+    </a>
+    <a href="Rankings.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 20v-7"></path>
+        <path d="M12 20V4"></path>
+        <path d="M18 20v-11"></path>
+      </svg>
+      <span>排行</span>
+    </a>
+    <a href="Clubs.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 21h18"></path>
+        <path d="M5 21V7l7-4 7 4v14"></path>
+        <path d="M9 21v-6h6v6"></path>
+      </svg>
+      <span>俱乐部</span>
+    </a>
+    <a href="Profile.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: {{accent}}; font-size: 12px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 20c1.8-3.6 5-5 8-5s6.2 1.4 8 5"></path>
+      </svg>
+      <span>我的</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1D4E89","options":["#1D4E89","#115E49","#B8292F"]},"largeFont":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      shared: false,
+      localLarge: false,
+      showRules: false,
+    };
+  }
+
+  renderVals() {
+    const accent = this.props.accent ?? '#1D4E89';
+    const large = Boolean(this.props.largeFont) || this.state.localLarge;
+
+    const rawRecords = [
+      { resTag: '胜', opponent: '李明远', score: '11-9, 11-7', meta: '5月12日 · 广盛周赛', delta: '+14', won: true },
+      { resTag: '胜', opponent: '孙秀英', score: '11-6, 9-11, 11-8', meta: '5月12日 · 广盛周赛', delta: '+11', won: true },
+      { resTag: '负', opponent: '周志强', score: '8-11, 11-9, 7-11', meta: '5月5日 · 徐州月赛', delta: '-8', won: false },
+    ];
+
+    const records = rawRecords.map((r, i) => ({
+      resTag: r.resTag,
+      resBg: r.won ? '#E9F7EF' : '#FCECEB',
+      resColor: r.won ? '#057A3D' : '#C42B1C',
+      opponent: r.opponent,
+      score: r.score,
+      meta: r.meta,
+      delta: r.delta,
+      deltaColor: r.won ? '#057A3D' : '#C42B1C',
+      bottomBorder: i === rawRecords.length - 1 ? '0' : '1px solid #F1F3F6',
+    }));
+
+    return {
+      accent,
+      fsTitle: large ? '20px' : '18px',
+      fsMetric: large ? '28px' : '25px',
+      fsBody: large ? '17px' : '15px',
+      fsSub: large ? '15px' : '13px',
+      shared: this.state.shared,
+      shareCard: () => this.setState({ shared: !this.state.shared }),
+      largeLabel: large ? '已开启' : '标准',
+      largeBg: large ? '#EBF2FA' : '#F1F3F6',
+      largeColor: large ? accent : '#575B63',
+      toggleLarge: () => this.setState({ localLarge: !this.state.localLarge }),
+      showRules: this.state.showRules,
+      ruleArrow: this.state.showRules ? '收起' : '查看 ›',
+      toggleRules: () => this.setState({ showRules: !this.state.showRules }),
+      records,
+    };
+  }
+}
+</script>
+</body>
+</html>

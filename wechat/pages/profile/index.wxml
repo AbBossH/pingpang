@@ -1,0 +1,119 @@
+<view class="shell {{largeFont ? 'large-font' : ''}}">
+  <view wx:if="{{editor}}" class="card">
+    <view class="heading">{{editor.title}}</view>
+    <view wx:for="{{editor.summary}}" wx:key="*this" class="sub-text">{{item}}</view>
+    <view wx:for="{{editor.fields}}" wx:key="key" class="field">
+      <view class="field-label">{{item.label}}</view>
+      <input class="control" type="{{item.kind === 'number' ? 'number' : 'text'}}" placeholder="{{item.placeholder}}" placeholder-class="control-placeholder" value="{{item.value}}" data-index="{{index}}" bindinput="change"/>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view class="row editor-actions">
+      <button disabled="{{busy}}" bindtap="submitEditor">{{editor.title}}</button>
+      <button disabled="{{busy}}" class="plain" bindtap="cancelEditor">取消</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view wx:if="{{loadError}}" class="card">
+      <view class="error">{{loadError}}</view>
+      <button class="plain" bindtap="refresh">重新加载</button>
+    </view>
+    <view wx:elif="{{loading && !loaded}}" class="empty">正在加载个人战绩…</view>
+
+    <block wx:elif="{{loaded}}">
+      <view wx:if="{{!me}}" class="card guest-card">
+        <view class="heading">登录球台</view>
+        <view class="sub-text">微信登录后即可报名比赛、查看个人水平分与战绩。</view>
+        <button class="wx-btn" disabled="{{busy}}" bindtap="wechatLogin">微信一键登录</button>
+        <button class="plain" bindtap="goAuth">填写参赛资料</button>
+      </view>
+
+      <block wx:else>
+        <view class="card">
+          <view class="prof-head">
+            <view class="prof-left">
+              <view class="avatar">{{me.avatarChar}}</view>
+              <view class="prof-title-col">
+                <view class="heading">{{me.nickname}}</view>
+                <view class="sub-text">{{me.level}} · {{me.clubDisplay}}</view>
+              </view>
+            </view>
+            <text class="tag {{me.reviewTagClass}}">{{me.reviewShort}}</text>
+          </view>
+
+          <view class="metrics-grid">
+            <view class="metric-item">
+              <text class="metric-val blue">{{me.rating}}</text>
+              <text class="metric-lbl">水平分</text>
+            </view>
+            <view class="metric-item">
+              <text class="metric-val">{{me.seasonQp}}</text>
+              <text class="metric-lbl">赛季分</text>
+            </view>
+            <view class="metric-item">
+              <text class="metric-val">{{me.winRateText}}</text>
+              <text class="metric-lbl">胜率</text>
+            </view>
+          </view>
+
+          <view class="sub-text prof-meta">报名核定分 {{me.entryRating}} · {{me.wins}}胜 {{me.losses}}负 · 连胜 {{me.streak}} 场</view>
+          <view wx:if="{{me.review_reason}}" class="warn-strip">退回说明：{{me.review_reason}}</view>
+
+          <button class="copy-btn" bindtap="copyBattleCard">复制战绩发微信群</button>
+        </view>
+
+        <view class="panel-list">
+          <view class="setting-row" bindtap="handleReviewTap">
+            <text class="setting-label">实名状态</text>
+            <text class="setting-val {{me.needProfileAction ? 'blue' : ''}}">{{me.reviewActionText}}</text>
+          </view>
+          <view class="setting-row" bindtap="openProfileEditor">
+            <text class="setting-label">修改昵称与城市</text>
+            <text class="setting-val">{{me.city}} ›</text>
+          </view>
+          <view class="setting-row" bindtap="toggleFont">
+            <text class="setting-label">大字显示</text>
+            <text class="tag {{largeFont ? 'blue' : ''}}">{{fontLabel}}</text>
+          </view>
+          <navigator url="/pages/rules/index" class="setting-row">
+            <text class="setting-label">计分与分组说明</text>
+            <text class="setting-val">查看 ›</text>
+          </navigator>
+          <view class="setting-row last" bindtap="logout">
+            <text class="setting-label danger">退出登录</text>
+            <text class="setting-val">›</text>
+          </view>
+        </view>
+
+        <block wx:if="{{me.isPlatformAdmin}}">
+          <view class="section-label">实名与历史分审核</view>
+          <view wx:if="{{!reviews.length}}" class="card sub-text">目前没有待审核申请</view>
+          <view wx:for="{{reviews}}" wx:key="id" class="card">
+            <view class="heading">{{item.real_name}} · {{item.nickname}}</view>
+            <view class="sub-text">{{item.phone}} · 自评起步 {{item.initial_rating}} 分</view>
+            <view class="row admin-actions">
+              <button class="sm" data-id="{{item.id}}" data-action="approve" bindtap="openReviewEditor">审核通过</button>
+              <button class="plain sm" data-id="{{item.id}}" data-action="reject" bindtap="openReviewEditor">退回修改</button>
+            </view>
+          </view>
+        </block>
+
+        <view class="section-label">近期战绩</view>
+        <view wx:if="{{records.length}}" class="panel-list">
+          <view wx:for="{{records}}" wx:key="id" class="rec-row {{index === records.length - 1 ? 'last' : ''}}">
+            <view class="rec-left">
+              <view class="rec-top">
+                <text class="tag {{item.won ? 'green' : 'red'}}">{{item.won ? '胜' : '负'}}</text>
+                <text class="rec-opp">{{item.opponentName}}</text>
+                <text class="sub-text">{{item.scoreDisplay}}</text>
+              </view>
+              <view class="sub-text">{{item.when}} · {{item.tierDisplay}}</view>
+            </view>
+            <view class="rec-delta {{item.won ? 'pos' : 'neg'}}">{{item.deltaText}}</view>
+          </view>
+        </view>
+        <view wx:else class="empty">暂无已计分比赛记录</view>
+      </block>
+    </block>
+  </block>
+</view>

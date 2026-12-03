@@ -1,0 +1,56 @@
+.create-btn {
+  margin-bottom: 18rpx;
+}
+.club-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+.club-title-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.club-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+  margin-top: 18rpx;
+}
+.split-tile {
+  background: var(--page);
+  border-radius: 14rpx;
+  padding: 16rpx 18rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+.split-label {
+  font-size: 12px;
+  color: var(--text-sub);
+}
+.split-val {
+  font-size: var(--fs-score);
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+}
+.split-val.blue {
+  color: var(--accent);
+}
+.club-foot {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+.club-action-btn {
+  min-width: 176rpx;
+  flex-shrink: 0;
+}
+.editor-actions {
+  margin-top: 22rpx;
+}

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>01 赛事首页</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #191919;
+  background: #F5F6F8;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #1D4E89; text-decoration: none; }
+a:hover { color: #153B68; }
+button { font-family: inherit; cursor: pointer; }
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F5F6F8; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <header style="height: 50px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #EAECEF; padding: 0 14px; display: flex; align-items: center; justify-content: space-between">
+    <a href="Auth.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; gap: 4px; color: #575B63; font-size: 14px; font-weight: 500">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"></path>
+        <circle cx="12" cy="11" r="2.2"></circle>
+      </svg>
+      <span>徐州</span>
+    </a>
+    <div style="font-size: 17px; font-weight: 600; color: #191919; letter-spacing: 0.02em">球台</div>
+    <div style="width: 56px"></div>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 12px; color: #575B63; font-weight: 500">2026春夏赛季</div>
+        <div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap">
+          <span style="font-size: 16px; font-weight: 600; color: #191919">老陈</span>
+          <span style="font-size: 24px; font-weight: 700; color: {{accent}}; line-height: 1.1">1540</span>
+          <span style="font-size: 13px; color: #575B63">分</span>
+          <span style="font-size: 12px; font-weight: 600; color: #575B63; background: #F1F3F6; padding: 2px 8px; border-radius: 6px">进阶组</span>
+        </div>
+      </div>
+      <a href="Profile.dc.html" style="min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: {{accent}}; white-space: nowrap">
+        <span>我的战绩</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18l6-6-6-6"></path>
+        </svg>
+      </a>
+    </section>
+
+    <div style="display: flex; gap: 8px">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+        <button type="button" onClick="{{ f.pick }}" style="flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid {{ f.border }}; background: {{ f.bg }}; color: {{ f.color }}; font-size: {{ fsTab }}; font-weight: {{ f.weight }}; padding: 0 6px">{{ f.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{ visibleEvents }}" as="ev" hint-placeholder-count="3">
+        <article style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+            <div style="font-size: {{ fsTitle }}; font-weight: 600; color: #191919; line-height: 1.35">{{ ev.title }}</div>
+            <span style="flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: {{ ev.tagBg }}; color: {{ ev.tagColor }}">{{ ev.statusText }}</span>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+            <span style="font-size: {{ fsTime }}; font-weight: 700; color: {{accent}}">{{ ev.time }}</span>
+            <span style="font-size: {{ fsBody }}; color: #191919; font-weight: 500">· {{ ev.venue }}</span>
+          </div>
+
+          <div style="font-size: {{ fsSub }}; color: #575B63; line-height: 1.45">{{ ev.groupFee }}</div>
+
+          <div style="margin-top: 2px; padding-top: 10px; border-top: 1px solid #F1F3F6; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+            <div style="font-size: {{ fsSub }}; color: {{ ev.quotaColor }}; font-weight: {{ ev.quotaWeight }}">{{ ev.quotaText }}</div>
+            <button type="button" onClick="{{ ev.toggleJoin }}" style="min-height: 44px; min-width: 96px; padding: 0 16px; border-radius: 8px; border: 1px solid {{ ev.btnBorder }}; background: {{ ev.btnBg }}; color: {{ ev.btnColor }}; font-size: {{ fsBody }}; font-weight: 600">{{ ev.btnText }}</button>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; overflow: hidden">
+      <button type="button" onClick="{{ toggleRules }}" style="width: 100%; min-height: 48px; padding: 0 14px; border: 0; background: #FFFFFF; color: #191919; display: flex; align-items: center; justify-content: space-between; font-size: {{ fsBody }}; font-weight: 500; text-align: left">
+        <span>计分与分组说明</span>
+        <span style="font-size: 13px; color: #575B63">{{ rulesToggleText }}</span>
+      </button>
+      <sc-if value="{{ showRules }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 0 14px 14px; border-top: 1px solid #F1F3F6; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; font-size: {{ fsSub }}; color: #575B63; line-height: 1.5">
+          <div>· 刚来打前 5 场分值调得快，之后每场约 ±12 分</div>
+          <div>· 90 天不打不扣分，只暂不进榜，再打 1 场就恢复</div>
+          <div>· 报名按近一年最高分减 60 分卡组，防止高手压分</div>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+
+  <nav aria-label="底部导航" style="height: 60px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E5E7EB; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="Main.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: {{accent}}; font-size: 12px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+        <path d="M16 3v4"></path>
+        <path d="M8 3v4"></path>
+        <path d="M3 10h18"></path>
+      </svg>
+      <span>赛事</span>
+    </a>
+    <a href="Rankings.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 20v-7"></path>
+        <path d="M12 20V4"></path>
+        <path d="M18 20v-11"></path>
+      </svg>
+      <span>排行</span>
+    </a>
+    <a href="Clubs.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 21h18"></path>
+        <path d="M5 21V7l7-4 7 4v14"></path>
+        <path d="M9 21v-6h6v6"></path>
+      </svg>
+      <span>俱乐部</span>
+    </a>
+    <a href="Profile.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 20c1.8-3.6 5-5 8-5s6.2 1.4 8 5"></path>
+      </svg>
+      <span>我的</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1D4E89","options":["#1D4E89","#115E49","#B8292F"]},"largeFont":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      filter: 'all',
+      joinedIds: { m1: false, m2: true, m3: false },
+      showRules: false,
+    };
+  }
+
+  renderVals() {
+    const accent = this.props.accent ?? '#1D4E89';
+    const large = Boolean(this.props.largeFont);
+    const filter = this.state.filter;
+
+    const filterDefs = [
+      { key: 'all', label: '全部' },
+      { key: 'weekly', label: '周赛' },
+      { key: 'monthly', label: '月赛' },
+      { key: 'team', label: '团体赛' },
+    ];
+
+    const filters = filterDefs.map(item => {
+      const active = item.key === filter;
+      return {
+        label: item.label,
+        bg: active ? accent : '#FFFFFF',
+        color: active ? '#FFFFFF' : '#191919',
+        border: active ? accent : '#DCE1E8',
+        weight: active ? '600' : '500',
+        pick: () => this.setState({ filter: item.key }),
+      };
+    });
+
+    const rawEvents = [
+      {
+        id: 'm1',
+        type: 'weekly',
+        title: '睢宁周末单打积分赛',
+        time: '周六 14:00',
+        venue: '广盛家具城球馆',
+        groupFee: '进阶组（1300-1599分） · ¥30（含意外险）',
+        enrolled: 12,
+        capacity: 16,
+        unit: '人',
+        remainNote: ' · 余4位',
+      },
+      {
+        id: 'm2',
+        type: 'monthly',
+        title: '徐州五月进阶组月赛',
+        time: '5月18日 09:00',
+        venue: '云龙体育馆乒乓球厅',
+        groupFee: '进阶组（1300-1599分） · ¥50（含意外险）',
+        enrolled: 28,
+        capacity: 32,
+        unit: '人',
+        remainNote: '',
+      },
+      {
+        id: 'm3',
+        type: 'team',
+        title: '俱乐部三盘两胜团体赛',
+        time: '5月25日 14:30',
+        venue: '卡派球台旗舰馆',
+        groupFee: '团队上限 4500 分 · ¥120/队（含意外险）',
+        enrolled: 6,
+        capacity: 8,
+        unit: '队',
+        remainNote: '',
+      },
+    ];
+
+    const visibleEvents = rawEvents
+      .filter(ev => filter === 'all' || ev.type === filter)
+      .map(ev => {
+        const joined = Boolean(this.state.joinedIds[ev.id]);
+        const countNow = joined && ev.id !== 'm2' ? ev.enrolled + 1 : !joined && ev.id === 'm2' ? ev.enrolled - 1 : ev.enrolled;
+        const left = ev.capacity - countNow;
+        return {
+          title: ev.title,
+          time: ev.time,
+          venue: ev.venue,
+          groupFee: ev.groupFee,
+          statusText: joined ? '已报名' : '可报名',
+          tagBg: joined ? '#E9F7EF' : '#EBF2FA',
+          tagColor: joined ? '#057A3D' : accent,
+          quotaText: `已报 ${countNow}/${ev.capacity} ${ev.unit}${left <= 4 && !joined ? ` · 余${left}位` : ''}`,
+          quotaColor: left <= 4 && !joined ? '#B45309' : '#575B63',
+          quotaWeight: left <= 4 && !joined ? '600' : '400',
+          btnText: joined ? '已报名' : '报名',
+          btnBg: joined ? '#EBF2FA' : accent,
+          btnColor: joined ? accent : '#FFFFFF',
+          btnBorder: joined ? '#B8CEE8' : accent,
+          toggleJoin: () => {
+            this.setState({
+              joinedIds: { ...this.state.joinedIds, [ev.id]: !joined },
+            });
+          },
+        };
+      });
+
+    return {
+      accent,
+      fsTitle: large ? '19px' : '17px',
+      fsTime: large ? '18px' : '16px',
+      fsBody: large ? '17px' : '15px',
+      fsSub: large ? '16px' : '14px',
+      fsTab: large ? '16px' : '14px',
+      filters,
+      visibleEvents,
+      showRules: this.state.showRules,
+      rulesToggleText: this.state.showRules ? '收起' : '查看 ›',
+      toggleRules: () => this.setState({ showRules: !this.state.showRules }),
+    };
+  }
+}
+</script>
+</body>
+</html>

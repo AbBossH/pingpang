@@ -1,0 +1,61 @@
+<view class="shell {{largeFont ? 'large-font' : ''}}">
+  <view wx:if="{{creating}}" class="card">
+    <view class="heading">申请入驻俱乐部 / 球队</view>
+    <view wx:for="{{fields}}" wx:key="key" class="field">
+      <view class="field-label">{{item.label}}</view>
+      <picker wx:if="{{item.options}}" range="{{item.options}}" range-key="nickname" data-index="{{index}}" bindchange="pick">
+        <view class="control">{{item.display || '点击选择'}}</view>
+      </picker>
+      <input wx:else class="control" type="{{item.kind === 'number' ? 'number' : 'text'}}" placeholder="{{item.placeholder}}" placeholder-class="control-placeholder" value="{{item.value}}" data-index="{{index}}" bindinput="change"/>
+    </view>
+    <view wx:if="{{error}}" class="error">{{error}}</view>
+    <view class="row editor-actions">
+      <button disabled="{{busy}}" bindtap="submitCreate">提交入驻申请</button>
+      <button disabled="{{busy}}" class="plain" bindtap="cancelCreate">取消</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <button wx:if="{{canCreate}}" class="plain create-btn" bindtap="openCreate">+ 申请入驻俱乐部 / 球队</button>
+
+    <view class="filters">
+      <view wx:for="{{filters}}" wx:key="key" class="filter-btn {{filter === item.key ? 'active' : ''}}" data-filter="{{item.key}}" bindtap="switchFilter">{{item.label}}</view>
+    </view>
+
+    <view wx:if="{{loadError}}" class="card">
+      <view class="error">{{loadError}}</view>
+      <button class="plain" bindtap="refresh">重新加载</button>
+    </view>
+    <view wx:elif="{{loading && !loaded}}" class="empty">正在加载俱乐部…</view>
+
+    <block wx:elif="{{loaded}}">
+      <view wx:for="{{visibleClubs}}" wx:key="id" class="card">
+        <view class="club-head">
+          <view class="club-title-col">
+            <view class="heading">{{item.name}}</view>
+            <view class="sub-text">{{item.metaLine}}</view>
+          </view>
+          <text class="tag {{item.isMine ? 'green' : ''}}">{{item.isMine ? '主战' : '第 ' + item.rank + ' 名'}}</text>
+        </view>
+
+        <view class="club-split">
+          <view class="split-tile">
+            <text class="split-label">战力分</text>
+            <text class="split-val">{{item.clubPower}}</text>
+          </view>
+          <view class="split-tile">
+            <text class="split-label">活跃分</text>
+            <text class="split-val blue">{{item.influenceScore}}</text>
+          </view>
+        </view>
+
+        <view class="club-foot">
+          <view class="sub-text">{{item.noteLine}}</view>
+          <button wx:if="{{canBind && !item.isMine}}" class="plain sm club-action-btn" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="bindClub">设为主战</button>
+          <button wx:elif="{{item.isMine}}" class="plain sm club-action-btn" disabled="{{true}}">当前主战</button>
+        </view>
+      </view>
+      <view wx:if="{{!visibleClubs.length}}" class="empty">当前分类下暂无俱乐部</view>
+    </block>
+  </block>
+</view>

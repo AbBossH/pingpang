@@ -1,0 +1,71 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-03T08:40:33Z"
+  },
+  "title": "球台微信小程序 · 方案C 微信原生极简风",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "01 赛事首页",
+      "is_interactive": true
+    },
+    "Rankings.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "02 积分排行",
+      "is_interactive": true
+    },
+    "Clubs.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "03 俱乐部",
+      "is_interactive": true
+    },
+    "Profile.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "04 我的战绩",
+      "is_interactive": true
+    },
+    "Auth.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "05 微信登录与登记",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Rankings.dc.html",
+    "Clubs.dc.html",
+    "Profile.dc.html",
+    "Auth.dc.html"
+  ],
+  "notes": {
+    "header_note": {
+      "x": 0,
+      "y": -250,
+      "text": "球台微信小程序 · 微信原生极简风",
+      "kind": "title1",
+      "maxW": 2270
+    }
+  },
+  "designSystems": []
+}

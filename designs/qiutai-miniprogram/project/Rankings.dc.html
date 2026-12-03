@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>02 积分排行</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #191919;
+  background: #F5F6F8;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #1D4E89; text-decoration: none; }
+a:hover { color: #153B68; }
+button { font-family: inherit; cursor: pointer; }
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F5F6F8; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <header style="height: 50px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #EAECEF; padding: 0 14px; display: flex; align-items: center; justify-content: space-between">
+    <div style="width: 68px; font-size: 14px; color: #575B63; font-weight: 500">徐州</div>
+    <div style="font-size: 17px; font-weight: 600; color: #191919">积分排行</div>
+    <button type="button" onClick="{{ toggleTip }}" style="min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: {{accent}}; font-size: 13px; font-weight: 600; white-space: nowrap">计分说明</button>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px">
+    <sc-if value="{{ showTip }}" hint-placeholder-val="{{ false }}">
+      <div style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 10px; padding: 10px 12px; font-size: {{ fsSub }}; color: #575B63; line-height: 1.5">
+        <div>· 实力榜：按每场比赛胜负和对手分值实时加减</div>
+        <div>· 赛季榜：只加不减，取本赛季成绩最好的 8 站相加</div>
+      </div>
+    </sc-if>
+
+    <div style="background: #E9ECEF; border-radius: 10px; padding: 3px; display: flex; gap: 4px">
+      <sc-for list="{{ modes }}" as="m" hint-placeholder-count="2">
+        <button type="button" onClick="{{ m.pick }}" style="flex: 1; min-height: 44px; border-radius: 8px; border: 0; background: {{ m.bg }}; color: {{ m.color }}; font-size: {{ fsBody }}; font-weight: {{ m.weight }}; box-shadow: {{ m.shadow }}">{{ m.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px">
+      <sc-for list="{{ divisions }}" as="d" hint-placeholder-count="5">
+        <button type="button" onClick="{{ d.pick }}" style="flex-shrink: 0; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ d.border }}; background: {{ d.bg }}; color: {{ d.color }}; font-size: {{ fsSub }}; font-weight: {{ d.weight }}; white-space: nowrap">{{ d.label }}</button>
+      </sc-for>
+    </div>
+
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+      <sc-for list="{{ rows }}" as="row" hint-placeholder-count="6">
+        <div style="min-height: 68px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: {{ row.rowBg }}; border-bottom: {{ row.bottomBorder }}">
+          <div style="width: 28px; text-align: center; font-size: 16px; font-weight: 700; color: {{ row.rankColor }}; flex-shrink: 0">{{ row.rank }}</div>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+              <span style="font-size: {{ fsName }}; font-weight: 600; color: #191919">{{ row.name }}</span>
+              <span style="font-size: 12px; font-weight: 500; color: #575B63; background: #F1F3F6; padding: 1px 7px; border-radius: 6px">{{ row.group }}</span>
+            </div>
+            <div style="font-size: {{ fsSub }}; color: #575B63">{{ row.meta }}</div>
+          </div>
+          <div style="text-align: right; flex-shrink: 0; display: flex; align-items: baseline; gap: 3px">
+            <span style="font-size: {{ fsScore }}; font-weight: 700; color: {{ row.scoreColor }}">{{ row.score }}</span>
+            <span style="font-size: 12px; color: #575B63">分</span>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+
+  <div style="flex-shrink: 0; background: #EBF2FA; border-top: 1px solid #D3E2F4; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+    <div style="font-size: 14px; font-weight: 600; color: #191919">{{ mySummaryLeft }}</div>
+    <div style="font-size: 17px; font-weight: 700; color: {{ mySummaryColor }}">{{ mySummaryScore }}</div>
+  </div>
+
+  <nav aria-label="底部导航" style="height: 60px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E5E7EB; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="Main.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+        <path d="M16 3v4"></path>
+        <path d="M8 3v4"></path>
+        <path d="M3 10h18"></path>
+      </svg>
+      <span>赛事</span>
+    </a>
+    <a href="Rankings.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: {{accent}}; font-size: 12px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 20v-7"></path>
+        <path d="M12 20V4"></path>
+        <path d="M18 20v-11"></path>
+      </svg>
+      <span>排行</span>
+    </a>
+    <a href="Clubs.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 21h18"></path>
+        <path d="M5 21V7l7-4 7 4v14"></path>
+        <path d="M9 21v-6h6v6"></path>
+      </svg>
+      <span>俱乐部</span>
+    </a>
+    <a href="Profile.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 20c1.8-3.6 5-5 8-5s6.2 1.4 8 5"></path>
+      </svg>
+      <span>我的</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1D4E89","options":["#1D4E89","#115E49","#B8292F"]},"largeFont":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      mode: 'qr',
+      division: 'all',
+      showTip: false,
+    };
+  }
+
+  renderVals() {
+    const accent = this.props.accent ?? '#1D4E89';
+    const large = Boolean(this.props.largeFont);
+    const { mode, division, showTip } = this.state;
+
+    const modes = [
+      { key: 'qr', label: '实力榜' },
+      { key: 'qp', label: '赛季榜' },
+    ].map(m => {
+      const active = m.key === mode;
+      return {
+        label: m.label,
+        bg: active ? '#FFFFFF' : 'transparent',
+        color: active ? accent : '#575B63',
+        weight: active ? '600' : '500',
+        shadow: active ? '0 1px 2px rgba(25,25,25,0.08)' : 'none',
+        pick: () => this.setState({ mode: m.key }),
+      };
+    });
+
+    const divisions = [
+      { key: 'all', label: '全部' },
+      { key: '公开组', label: '公开组' },
+      { key: '高手组', label: '高手组' },
+      { key: '进阶组', label: '进阶组' },
+      { key: '新秀组', label: '新秀组' },
+    ].map(d => {
+      const active = d.key === division;
+      return {
+        label: d.label,
+        bg: active ? accent : '#FFFFFF',
+        color: active ? '#FFFFFF' : '#191919',
+        border: active ? accent : '#DCE1E8',
+        weight: active ? '600' : '500',
+        pick: () => this.setState({ division: d.key }),
+      };
+    });
+
+    const players = [
+      { id: '1', name: '王建国', group: '公开组', club: '广盛旗舰馆', record: '22胜 4负', qr: 2045, qp: 580, stations: 7, mine: false },
+      { id: '2', name: '李明远', group: '高手组', club: '睢宁文化宫', record: '19胜 6负', qr: 1785, qp: 430, stations: 6, mine: false },
+      { id: '3', name: '周志强', group: '高手组', club: '云龙老年乒协', record: '17胜 7负', qr: 1690, qp: 360, stations: 6, mine: false },
+      { id: '4', name: '老陈 (我)', group: '进阶组', club: '广盛旗舰馆', record: '15胜 7负', qr: 1540, qp: 215, stations: 5, mine: true },
+      { id: '5', name: '孙秀英', group: '进阶组', club: '云龙老年乒协', record: '14胜 9负', qr: 1465, qp: 190, stations: 5, mine: false },
+      { id: '6', name: '赵永胜', group: '新秀组', club: '睢宁文化宫', record: '8胜 6负', qr: 1210, qp: 110, stations: 3, mine: false },
+    ];
+
+    const filtered = players
+      .filter(p => division === 'all' || p.group === division)
+      .slice()
+      .sort((a, b) => (mode === 'qr' ? b.qr - a.qr : b.qp - a.qp));
+
+    const rows = filtered.map((p, idx) => ({
+      rank: String(idx + 1),
+      rankColor: idx < 3 ? '#B45309' : '#575B63',
+      name: p.name,
+      group: p.group,
+      meta: mode === 'qr' ? `${p.club} · ${p.record}` : `${p.club} · 计入 ${p.stations} 站`,
+      score: String(mode === 'qr' ? p.qr : p.qp),
+      scoreColor: mode === 'qr' ? accent : '#B45309',
+      rowBg: p.mine ? '#F4F8FD' : '#FFFFFF',
+      bottomBorder: idx === filtered.length - 1 ? '0' : '1px solid #F1F3F6',
+    }));
+
+    return {
+      accent,
+      fsName: large ? '18px' : '16px',
+      fsBody: large ? '17px' : '15px',
+      fsSub: large ? '15px' : '13px',
+      fsScore: large ? '24px' : '22px',
+      showTip,
+      toggleTip: () => this.setState({ showTip: !showTip }),
+      modes,
+      divisions,
+      rows,
+      mySummaryLeft: '我的排名：第 4 名 · 老陈',
+      mySummaryScore: mode === 'qr' ? '1540 分' : '215 赛季分',
+      mySummaryColor: mode === 'qr' ? accent : '#B45309',
+    };
+  }
+}
+</script>
+</body>
+</html>

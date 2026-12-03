@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>03 俱乐部</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #191919;
+  background: #F5F6F8;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #1D4E89; text-decoration: none; }
+a:hover { color: #153B68; }
+button { font-family: inherit; cursor: pointer; }
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F5F6F8; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <header style="height: 50px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #EAECEF; padding: 0 14px; display: flex; align-items: center; justify-content: space-between">
+    <div style="width: 64px; font-size: 14px; color: #575B63; font-weight: 500">徐州</div>
+    <div style="font-size: 17px; font-weight: 600; color: #191919">俱乐部</div>
+    <a href="Auth.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: flex-end; font-size: 14px; font-weight: 600; color: {{accent}}; white-space: nowrap">申请入驻</a>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; gap: 8px">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+        <button type="button" onClick="{{ f.pick }}" style="flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid {{ f.border }}; background: {{ f.bg }}; color: {{ f.color }}; font-size: {{ fsTab }}; font-weight: {{ f.weight }}; padding: 0 8px">{{ f.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <sc-for list="{{ visibleClubs }}" as="c" hint-placeholder-count="3">
+        <article style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+          <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 8px">
+            <div style="display: flex; flex-direction: column; gap: 3px">
+              <div style="font-size: {{ fsTitle }}; font-weight: 600; color: #191919; line-height: 1.35">{{ c.name }}</div>
+              <div style="font-size: {{ fsSub }}; color: #575B63">{{ c.meta }}</div>
+            </div>
+            <span style="flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: {{ c.tagBg }}; color: {{ c.tagColor }}">{{ c.tagText }}</span>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <div style="background: #F5F6F8; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+              <div style="font-size: 12px; color: #575B63">战力分</div>
+              <div style="font-size: {{ fsScore }}; font-weight: 700; color: #191919; line-height: 1.2">{{ c.power }}</div>
+            </div>
+            <div style="background: #F5F6F8; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+              <div style="font-size: 12px; color: #575B63">活跃分</div>
+              <div style="font-size: {{ fsScore }}; font-weight: 700; color: {{accent}}; line-height: 1.2">{{ c.influence }}</div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px">
+            <div style="font-size: 13px; color: #575B63">{{ c.note }}</div>
+            <button type="button" onClick="{{ c.setHome }}" style="min-height: 44px; min-width: 96px; padding: 0 14px; border-radius: 8px; border: 1px solid {{ c.btnBorder }}; background: {{ c.btnBg }}; color: {{ c.btnColor }}; font-size: {{ fsSub }}; font-weight: 600">{{ c.btnText }}</button>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+  </main>
+
+  <nav aria-label="底部导航" style="height: 60px; flex-shrink: 0; background: #FFFFFF; border-top: 1px solid #E5E7EB; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+    <a href="Main.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+        <path d="M16 3v4"></path>
+        <path d="M8 3v4"></path>
+        <path d="M3 10h18"></path>
+      </svg>
+      <span>赛事</span>
+    </a>
+    <a href="Rankings.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 20v-7"></path>
+        <path d="M12 20V4"></path>
+        <path d="M18 20v-11"></path>
+      </svg>
+      <span>排行</span>
+    </a>
+    <a href="Clubs.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: {{accent}}; font-size: 12px; font-weight: 600">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 21h18"></path>
+        <path d="M5 21V7l7-4 7 4v14"></path>
+        <path d="M9 21v-6h6v6"></path>
+      </svg>
+      <span>俱乐部</span>
+    </a>
+    <a href="Profile.dc.html" style="min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #575B63; font-size: 12px; font-weight: 500">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"></circle>
+        <path d="M4 20c1.8-3.6 5-5 8-5s6.2 1.4 8 5"></path>
+      </svg>
+      <span>我的</span>
+    </a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1D4E89","options":["#1D4E89","#115E49","#B8292F"]},"largeFont":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      filter: 'all',
+      mineId: 'c1',
+    };
+  }
+
+  renderVals() {
+    const accent = this.props.accent ?? '#1D4E89';
+    const large = Boolean(this.props.largeFont);
+    const { filter, mineId } = this.state;
+
+    const filters = [
+      { key: 'all', label: '全部' },
+      { key: 'venue', label: '认证球馆' },
+      { key: 'club', label: '民间球队' },
+    ].map(f => {
+      const active = f.key === filter;
+      return {
+        label: f.label,
+        bg: active ? accent : '#FFFFFF',
+        color: active ? '#FFFFFF' : '#191919',
+        border: active ? accent : '#DCE1E8',
+        weight: active ? '600' : '500',
+        pick: () => this.setState({ filter: f.key }),
+      };
+    });
+
+    const rawClubs = [
+      {
+        id: 'c1',
+        type: 'venue',
+        rank: 1,
+        name: '广盛家具城 · 卡派球馆',
+        meta: '认证球馆 · 睢宁 · 14 张球台 · 68 人',
+        power: '1640',
+        influence: '420',
+        stars: '五星球馆',
+      },
+      {
+        id: 'c2',
+        type: 'club',
+        rank: 2,
+        name: '睢宁工人文化宫球队',
+        meta: '民间球队 · 睢宁 · 队员 34 人',
+        power: '1515',
+        influence: '210',
+        stars: '四星球队',
+      },
+      {
+        id: 'c3',
+        type: 'club',
+        rank: 3,
+        name: '徐州云龙湖老年乒协',
+        meta: '民间球队 · 云龙 · 队员 52 人',
+        power: '1480',
+        influence: '185',
+        stars: '三星球队',
+      },
+    ];
+
+    const visibleClubs = rawClubs
+      .filter(c => filter === 'all' || c.type === filter)
+      .map(c => {
+        const isMine = c.id === mineId;
+        return {
+          name: c.name,
+          meta: c.meta,
+          power: c.power,
+          influence: c.influence,
+          tagText: isMine ? '主战' : `第 ${c.rank} 名`,
+          tagBg: isMine ? '#E9F7EF' : '#F1F3F6',
+          tagColor: isMine ? '#057A3D' : '#575B63',
+          note: isMine ? `${c.stars} · 绑定满 90 天可换队` : c.stars,
+          btnText: isMine ? '当前主战' : '设为主战',
+          btnBg: isMine ? '#F5F6F8' : '#FFFFFF',
+          btnColor: isMine ? '#575B63' : accent,
+          btnBorder: isMine ? '#EAECEF' : '#B8CEE8',
+          setHome: () => this.setState({ mineId: c.id }),
+        };
+      });
+
+    return {
+      accent,
+      fsTitle: large ? '19px' : '17px',
+      fsSub: large ? '15px' : '13px',
+      fsScore: large ? '24px' : '22px',
+      fsTab: large ? '16px' : '14px',
+      filters,
+      visibleClubs,
+    };
+  }
+}
+</script>
+</body>
+</html>

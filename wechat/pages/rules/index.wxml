@@ -1,10 +1,8 @@
-<view class="shell {{night ? 'night' : ''}} {{largeFont ? 'large-font' : ''}}">
-  <button class="plain sm" bindtap="toggleFont">当前字号：{{fontLabel}}（点击切换超大字）</button>
-  <view wx:if="{{error}}" class="error">{{error}}<button bindtap="load">重试</button></view>
-  <view wx:elif="{{!sections.length}}" class="empty">正在加载规则与安全保障说明…</view>
+<view class="shell {{largeFont ? 'large-font' : ''}}">
+  <view wx:if="{{error}}" class="error">{{error}}<button class="plain sm" bindtap="load">重试</button></view>
+  <view wx:elif="{{!sections.length}}" class="empty">正在加载计分说明…</view>
   <view wx:for="{{sections}}" wx:key="title" class="card">
-    <view class="guide-tag">第 {{index + 1}} 条</view>
-    <view class="heading">{{item.title}}</view>
+    <view class="heading rule-head">{{item.title}}</view>
     <view wx:for="{{item.lines}}" wx:for-item="line" wx:key="*this" class="guide-line">{{line}}</view>
   </view>
 </view>

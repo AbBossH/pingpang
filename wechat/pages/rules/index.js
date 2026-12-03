@@ -2,10 +2,9 @@ const api = require('../../api');
 const theme = require('../../theme');
 
 Page({
-  data: { sections: [], error: '', night: false, largeFont: false, fontLabel: '标准字' },
+  data: { sections: [], error: '', largeFont: false },
   onLoad() { return this.load(); },
   onShow() { theme.apply(this); },
-  toggleFont() { theme.toggleFont(this); },
   async onPullDownRefresh() {
     try { await this.load(); } finally { wx.stopPullDownRefresh(); }
   },

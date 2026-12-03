@@ -33,9 +33,11 @@ CREATE TABLE IF NOT EXISTS clubs (
 
 CREATE TABLE IF NOT EXISTS players (
   id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  email text UNIQUE NOT NULL,
+  email text UNIQUE,
   nickname text NOT NULL,
-  password_hash text NOT NULL,
+  password_hash text,
+  wechat_openid text UNIQUE,
+  wechat_unionid text,
   admin boolean NOT NULL DEFAULT false,
   role text NOT NULL DEFAULT 'player' CHECK (role IN ('player','club_admin','city_partner','platform_admin')),
   rating integer NOT NULL DEFAULT 1100,
@@ -200,6 +202,12 @@ ALTER TABLE players ADD COLUMN IF NOT EXISTS review_reason text;
 ALTER TABLE players ADD COLUMN IF NOT EXISTS reviewed_by integer REFERENCES players(id);
 ALTER TABLE players ADD COLUMN IF NOT EXISTS reviewed_at timestamptz;
 ALTER TABLE players ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE players ALTER COLUMN email DROP NOT NULL;
+ALTER TABLE players ALTER COLUMN password_hash DROP NOT NULL;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS wechat_openid text;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS wechat_unionid text;
+CREATE UNIQUE INDEX IF NOT EXISTS players_wechat_openid_idx ON players (wechat_openid) WHERE wechat_openid IS NOT NULL;
+CREATE INDEX IF NOT EXISTS players_phone_idx ON players (phone) WHERE phone IS NOT NULL;
 
 ALTER TABLE events ADD COLUMN IF NOT EXISTS division text NOT NULL DEFAULT '精英公开组 Open';
 ALTER TABLE events ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'T1';

@@ -1,0 +1,151 @@
+<template name="eventCard">
+  <view class="card">
+    <view class="ev-head">
+      <view class="heading">{{item.title}}</view>
+      <text class="tag {{item.tagClass}}">{{item.statusText}}</text>
+    </view>
+
+    <view class="ev-when">
+      <text class="ev-time">{{item.when}}</text>
+      <text class="ev-venue"> · {{item.venue}}</text>
+    </view>
+
+    <view class="sub-text ev-group">{{item.groupFeeText}}</view>
+    <view wx:if="{{item.eligibilityNote}}" class="ev-warn">{{item.eligibilityNote}}</view>
+
+    <view class="ev-foot">
+      <view class="{{item.quotaAmber ? 'quota-amber' : 'sub-text'}}">{{item.quotaText}}</view>
+      <button wx:if="{{item.action === 'join'}}" class="sm ev-action-btn" disabled="{{busy}}" data-id="{{item.id}}" data-action="join" bindtap="act">报名</button>
+      <button wx:elif="{{item.action === 'leave'}}" class="outline-blue sm ev-action-btn" disabled="{{busy}}" data-id="{{item.id}}" data-action="leave" bindtap="act">已报名</button>
+      <button wx:elif="{{item.action === 'reviewStatus'}}" class="plain sm ev-action-btn" disabled="{{busy}}" data-id="{{item.id}}" data-action="reviewStatus" bindtap="act">{{item.reviewBtnText}}</button>
+    </view>
+
+    <view wx:if="{{item.hasExtra}}" class="ev-extra">
+      <view wx:if="{{item.pairings.length}}" class="pairings-link" data-id="{{item.id}}" bindtap="togglePairings">
+        <text>对阵表与比分（{{item.pairings.length}} 场）</text>
+        <text>{{expandedEvent === item.id ? '收起' : '查看 ›'}}</text>
+      </view>
+
+      <view wx:if="{{expandedEvent === item.id && item.pairings.length}}">
+        <view wx:for="{{item.pairings}}" wx:for-item="m" wx:key="id" class="match-row">
+          <view class="match-head">
+            <text class="match-players">{{m.a_name}} 对阵 {{m.b_name}}</text>
+            <text class="tag">{{m.state}}</text>
+          </view>
+          <view wx:if="{{m.score}}" class="sub-text">比分：{{m.score}}</view>
+          <view wx:if="{{m.deltaText}}" class="match-delta">水平分变化：{{m.deltaText}} 分</view>
+          <view wx:if="{{m.actions.length}}" class="row">
+            <button wx:for="{{m.actions}}" wx:for-item="op" wx:key="*this" class="plain sm" data-id="{{m.id}}" data-action="{{op}}" bindtap="act">{{labels[op]}}</button>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{item.canManage && item.closed}}" class="admin-ops">
+        <button class="plain sm" data-id="{{item.id}}" data-action="autoPair" bindtap="act">智能排赛</button>
+        <button class="plain sm" data-id="{{item.id}}" data-action="pair" bindtap="act">手动排赛</button>
+        <button class="plain sm" data-id="{{item.id}}" data-action="awardQp" bindtap="act">颁发赛季分</button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<view class="shell {{largeFont ? 'large-font' : ''}}">
+  <view wx:if="{{error && !editor}}" class="error">{{error}}</view>
+
+  <view wx:if="{{editor}}" class="card">
+    <view class="heading">{{editor.title}}</view>
+    <view wx:if="{{editor.event}}" class="editor-meta">
+      <view class="status-name">{{editor.event.title}}</view>
+      <view class="sub-text">{{editor.event.when}} · {{editor.event.venue}}</view>
+    </view>
+    <view wx:for="{{editor.summary}}" wx:key="*this" class="editor-summary">{{item}}</view>
+
+    <view wx:for="{{editor.fields}}" wx:key="key" id="field-{{index}}" class="field {{fieldError && fieldError.index === index ? 'invalid' : ''}}">
+      <view class="field-label">{{item.label}}</view>
+      <picker wx:if="{{item.options}}" range="{{item.options}}" range-key="nickname" data-index="{{index}}" bindchange="pick">
+        <view class="control">{{item.display || '点击选择'}}</view>
+      </picker>
+      <picker wx:elif="{{item.kind === 'date' || item.kind === 'time'}}" mode="{{item.kind}}" value="{{item.value}}" data-index="{{index}}" bindchange="change">
+        <view class="control">{{item.value || '点击选择'}}</view>
+      </picker>
+      <input wx:else class="control" adjust-position="{{true}}" cursor-spacing="72" confirm-type="done" type="{{item.kind === 'number' ? 'number' : 'text'}}" placeholder="{{item.placeholder}}" placeholder-class="control-placeholder" maxlength="{{item.max || 300}}" value="{{item.value}}" data-index="{{index}}" bindinput="change"/>
+      <view wx:if="{{fieldError && fieldError.index === index}}" class="field-error">{{fieldError.message}}</view>
+    </view>
+
+    <view wx:if="{{editor.action === 'join' && editor.needIns}}">
+      <view class="check-box" bindtap="toggleInsurance">
+        <view class="check-indicator {{insuranceAgreed ? 'checked' : ''}}">{{insuranceAgreed ? '✓' : ''}}</view>
+        <text>我同意赛务费中包含单日赛事意外险投保。</text>
+      </view>
+      <view class="check-box" bindtap="toggleWaiver">
+        <view class="check-indicator {{waiverAgreed ? 'checked' : ''}}">{{waiverAgreed ? '✓' : ''}}</view>
+        <text>我确认近期身体健康、无心脏病等不适宜剧烈运动情况，并同意安全声明。</text>
+      </view>
+    </view>
+
+    <view wx:if="{{editor.games}}">
+      <view class="score-row score-header"><text>局次</text><text>{{editor.matchNames[0]}}</text><text>{{editor.matchNames[1]}}</text></view>
+      <view wx:for="{{editor.games}}" wx:for-item="game" wx:for-index="gameIndex" wx:key="number" class="score-row">
+        <text>第 {{gameIndex + 1}} 局</text>
+        <input class="control score-input" type="number" value="{{game.scores[0]}}" data-game="{{gameIndex}}" data-side="0" bindinput="changeScore"/>
+        <input class="control score-input" type="number" value="{{game.scores[1]}}" data-game="{{gameIndex}}" data-side="1" bindinput="changeScore"/>
+      </view>
+    </view>
+
+    <view wx:if="{{error}}" id="editor-error" class="error">{{error}}</view>
+    <view class="row editor-actions">
+      <button disabled="{{busy}}" bindtap="submit">{{editor.action === 'join' ? '确认并报名' : editor.title}}</button>
+      <button disabled="{{busy}}" class="plain" bindtap="cancel">取消</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="card status-card">
+      <block wx:if="{{me}}">
+        <view class="status-main">
+          <view class="sub-text">{{seasonName}}</view>
+          <view class="status-row">
+            <text class="status-name">{{me.nickname}}</text>
+            <text class="status-score">{{me.rating}}</text>
+            <text class="sub-text">分</text>
+            <text class="tag">{{me.levelShort}}</text>
+          </view>
+        </view>
+        <view class="status-link" bindtap="goProfile">我的战绩 ›</view>
+      </block>
+      <block wx:else>
+        <view class="status-main">
+          <view class="sub-text">{{seasonName}}</view>
+          <view class="status-name">微信登录后可报名、看积分</view>
+        </view>
+        <button class="wx-btn sm" bindtap="goAuth">微信登录</button>
+      </block>
+    </view>
+
+    <button wx:if="{{me && me.canPublish}}" class="plain publish-btn" data-action="publish" bindtap="act">+ 发布新比赛</button>
+
+    <view class="filters">
+      <view wx:for="{{filters}}" wx:key="key" class="filter-btn {{filter === item.key ? 'active' : ''}}" data-filter="{{item.key}}" bindtap="switchFilter">{{item.label}}</view>
+    </view>
+
+    <view wx:if="{{loadError}}" class="card">
+      <view class="error">{{loadError}}</view>
+      <button class="plain" bindtap="refresh">重新加载</button>
+    </view>
+    <view wx:elif="{{loading && !loaded}}" class="empty">正在加载近期比赛…</view>
+    <block wx:elif="{{loaded}}">
+      <template wx:for="{{visibleEvents}}" wx:key="id" is="eventCard" data="{{item:item, labels:labels, busy:busy, expandedEvent:expandedEvent}}"/>
+      <view wx:if="{{!visibleEvents.length}}" class="empty">当前筛选下暂无即将开赛的比赛</view>
+
+      <button wx:if="{{history.length}}" class="plain history-btn" bindtap="toggleHistory">{{showHistory ? '收起往期比赛' : '查看往期比赛'}}</button>
+      <block wx:if="{{showHistory}}">
+        <template wx:for="{{history}}" wx:key="id" is="eventCard" data="{{item:item, labels:labels, busy:busy, expandedEvent:expandedEvent}}"/>
+      </block>
+
+      <navigator url="/pages/rules/index" class="entry-row">
+        <text>计分与分组说明</text>
+        <text class="entry-arrow">查看 ›</text>
+      </navigator>
+    </block>
+  </block>
+</view>

@@ -1,0 +1,85 @@
+<view class="shell {{largeFont ? 'large-font' : ''}}">
+  <view class="card login-hero">
+    <view class="brand-mark">
+      <view class="brand-net"></view>
+      <view class="brand-ball"></view>
+    </view>
+    <view class="brand-title">球台</view>
+    <view class="sub-text">微信登录后即可报名比赛、记录积分</view>
+    <button class="wx-btn full-btn" disabled="{{busy}}" bindtap="handleWechatLogin">{{me ? '已授权微信登录' : '微信一键登录'}}</button>
+    <view wx:if="{{me}}" class="authed-strip">已登录账号：{{me.nickname}}（{{reviewStatusText}}）</view>
+  </view>
+
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+
+  <view wx:if="{{me && me.review_status === 'approved'}}" class="card approved-card">
+    <view class="heading">资料已完成实名审核</view>
+    <view class="sub-text">当前水平分 {{me.rating}} 分 · 报名核定分 {{me.entryRating}} 分，可直接去选比赛报名。</view>
+    <button bindtap="backToEvents">回赛事页报名</button>
+  </view>
+
+  <view wx:elif="{{me && me.review_status === 'pending'}}" class="card approved-card">
+    <view class="heading">实名资料审核中</view>
+    <view class="sub-text">管理员核实后即可报名正式比赛，现在可以先看排行榜与俱乐部。</view>
+    <button class="plain" bindtap="backToEvents">返回赛事页</button>
+  </view>
+
+  <view wx:else class="card">
+    <view class="heading">{{me && me.review_status === 'rejected' ? '修改并重新提交资料' : '首次报名补填资料'}}</view>
+    <view wx:if="{{me && me.review_reason}}" class="error">退回原因：{{me.review_reason}}</view>
+
+    <view class="field">
+      <view class="field-label">球场昵称（对外展示）</view>
+      <input class="control" maxlength="30" placeholder="例如：睢宁老陈" placeholder-class="control-placeholder" value="{{nickname}}" data-key="nickname" bindinput="onInput"/>
+    </view>
+
+    <view class="field">
+      <view class="field-label">真实姓名（核对参赛名单与意外险用）</view>
+      <input class="control" maxlength="40" placeholder="请输入真实姓名" placeholder-class="control-placeholder" value="{{real_name}}" data-key="real_name" bindinput="onInput"/>
+    </view>
+
+    <view class="field">
+      <view class="field-label">手机号</view>
+      <view class="phone-row">
+        <input class="control phone-input" type="number" maxlength="11" placeholder="11 位手机号" placeholder-class="control-placeholder" value="{{phone}}" data-key="phone" bindinput="onInput"/>
+        <button class="outline-blue sm wx-phone-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">微信获取</button>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">性别</view>
+      <view class="gender-grid">
+        <view class="choice-tile {{gender === 'M' ? 'active' : ''}}" data-gender="M" bindtap="pickGender">
+          <view class="choice-title">男</view>
+        </view>
+        <view class="choice-tile {{gender === 'F' ? 'active' : ''}}" data-gender="F" bindtap="pickGender">
+          <view class="choice-title">女</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">所在城市</view>
+      <input class="control" maxlength="40" placeholder="例如：徐州市" placeholder-class="control-placeholder" value="{{city}}" data-key="city" bindinput="onInput"/>
+    </view>
+
+    <view class="field">
+      <view class="field-label">平时水平自评（打几场会自动调准）</view>
+      <view class="tier-grid">
+        <view wx:for="{{levels}}" wx:key="points" class="choice-tile {{initial_rating === item.points ? 'active' : ''}}" data-points="{{item.points}}" bindtap="pickLevel">
+          <view class="choice-title">{{item.shortTitle}}</view>
+          <view class="choice-sub">{{item.points}} 分</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{clubs.length}}" class="field">
+      <view class="field-label">常去俱乐部（可选）</view>
+      <picker range="{{clubs}}" range-key="displayName" bindchange="pickClub">
+        <view class="control">{{clubDisplay || '暂不绑定，点击选择'}}</view>
+      </picker>
+    </view>
+
+    <button class="full-btn" disabled="{{busy}}" bindtap="submitProfile">保存并提交审核</button>
+  </view>
+</view>

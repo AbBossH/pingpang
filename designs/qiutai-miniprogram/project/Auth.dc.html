@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>05 微信登录与登记</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #191919;
+  background: #F5F6F8;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: #1D4E89; text-decoration: none; }
+a:hover { color: #153B68; }
+button, input { font-family: inherit; }
+button { cursor: pointer; }
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F5F6F8; display: flex; flex-direction: column; overflow: hidden; font-variant-numeric: tabular-nums">
+  <header style="height: 50px; flex-shrink: 0; background: #FFFFFF; border-bottom: 1px solid #EAECEF; padding: 0 14px; display: flex; align-items: center; justify-content: space-between">
+    <a href="Profile.dc.html" style="min-height: 44px; min-width: 64px; display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 500; color: #191919">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"></path>
+      </svg>
+      <span>返回</span>
+    </a>
+    <div style="font-size: 17px; font-weight: 600; color: #191919">登录球台</div>
+    <div style="width: 64px"></div>
+  </header>
+
+  <main style="flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+      <div style="width: 48px; height: 48px; border-radius: 12px; background: #EBF2FA; color: {{accent}}; display: flex; align-items: center; justify-content: center">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+          <path d="M12 4v16"></path>
+          <path d="M3 12h18"></path>
+        </svg>
+      </div>
+      <div style="font-size: {{ fsBrand }}; font-weight: 700; color: #191919">球台</div>
+      <div style="font-size: {{ fsSub }}; color: #575B63">微信登录后即可报名比赛、记录积分</div>
+
+      <button type="button" onClick="{{ toggleWechat }}" style="width: 100%; min-height: 48px; margin-top: 4px; border-radius: 8px; border: 0; background: #057A3D; color: #FFFFFF; font-size: {{ fsBody }}; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.2-3.9A8.2 8.2 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.5 8.5 8.5 0 0 1 9 8.5z"></path>
+          <circle cx="9.5" cy="11.5" r="1"></circle>
+          <circle cx="14.5" cy="11.5" r="1"></circle>
+        </svg>
+        <span>{{ wechatBtnText }}</span>
+      </button>
+
+      <sc-if value="{{ wechatAuthed }}" hint-placeholder-val="{{ false }}">
+        <div style="width: 100%; font-size: 13px; color: #057A3D; background: #E9F7EF; border-radius: 8px; padding: 8px 10px; font-weight: 500">微信已授权登录，无需填写邮箱和密码</div>
+      </sc-if>
+    </section>
+
+    <section style="background: #FFFFFF; border: 1px solid #EAECEF; border-radius: 12px; padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(25, 25, 25, 0.04)">
+      <div style="font-size: {{ fsTitle }}; font-weight: 600; color: #191919">首次报名补填资料</div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="player-realname" style="font-size: {{ fsSub }}; font-weight: 600; color: #191919">姓名（核对参赛名单与意外险用）</label>
+        <input id="player-realname" type="text" placeholder="请输入真实姓名" value="{{ realName }}" onChange="{{ onNameChange }}" style="width: 100%; height: 46px; padding: 0 12px; border-radius: 8px; border: 1px solid #DCE1E8; background: #F5F6F8; color: #191919; font-size: {{ fsBody }}">
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <label for="player-phone" style="font-size: {{ fsSub }}; font-weight: 600; color: #191919">手机号</label>
+        <div style="display: flex; gap: 8px; align-items: center">
+          <input id="player-phone" type="tel" placeholder="11 位手机号" value="{{ phone }}" onChange="{{ onPhoneChange }}" style="flex: 1; min-width: 0; height: 46px; padding: 0 12px; border-radius: 8px; border: 1px solid #DCE1E8; background: #F5F6F8; color: #191919; font-size: {{ fsBody }}">
+          <button type="button" onClick="{{ fillWechatPhone }}" style="flex-shrink: 0; min-height: 46px; padding: 0 12px; border-radius: 8px; border: 1px solid #B8CEE8; background: #EBF2FA; color: {{accent}}; font-size: 14px; font-weight: 600; white-space: nowrap">微信获取</button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: {{ fsSub }}; font-weight: 600; color: #191919">平时水平自评（打几场会自动调准）</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{ tiers }}" as="t" hint-placeholder-count="4">
+            <button type="button" onClick="{{ t.pick }}" style="min-height: 56px; padding: 8px 10px; border-radius: 8px; border: 1px solid {{ t.border }}; background: {{ t.bg }}; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+              <span style="font-size: {{ fsBody }}; font-weight: 600; color: {{ t.titleColor }}">{{ t.label }}</span>
+              <span style="font-size: 13px; color: {{ t.subColor }}; font-weight: 500">{{ t.score }} 分</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+
+      <button type="button" onClick="{{ submitProfile }}" style="width: 100%; min-height: 48px; margin-top: 2px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: {{ fsBody }}; font-weight: 600">保存并去报名</button>
+
+      <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #EBF2FA; border: 1px solid #B8CEE8; border-radius: 8px; padding: 8px 12px">
+          <span style="font-size: 13px; color: #191919; font-weight: 500">资料已保存</span>
+          <a href="Main.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; color: {{accent}}">回赛事报名 ›</a>
+        </div>
+      </sc-if>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1D4E89","options":["#1D4E89","#115E49","#B8292F"]},"largeFont":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      wechatAuthed: false,
+      realName: '',
+      phone: '',
+      selectedTier: '1350',
+      saved: false,
+    };
+  }
+
+  renderVals() {
+    const accent = this.props.accent ?? '#1D4E89';
+    const large = Boolean(this.props.largeFont);
+    const { wechatAuthed, realName, phone, selectedTier, saved } = this.state;
+
+    const rawTiers = [
+      { score: '800', label: '刚入门' },
+      { score: '1100', label: '常打球' },
+      { score: '1350', label: '球馆主力' },
+      { score: '1600', label: '当地好手' },
+    ];
+
+    const tiers = rawTiers.map(t => {
+      const active = t.score === selectedTier;
+      return {
+        score: t.score,
+        label: t.label,
+        bg: active ? '#EBF2FA' : '#F5F6F8',
+        border: active ? accent : '#DCE1E8',
+        titleColor: active ? accent : '#191919',
+        subColor: active ? accent : '#575B63',
+        pick: () => this.setState({ selectedTier: t.score }),
+      };
+    });
+
+    return {
+      accent,
+      fsBrand: large ? '22px' : '20px',
+      fsTitle: large ? '19px' : '17px',
+      fsBody: large ? '17px' : '15px',
+      fsSub: large ? '15px' : '13px',
+      wechatAuthed,
+      wechatBtnText: wechatAuthed ? '微信已登录' : '微信一键登录',
+      toggleWechat: () => this.setState({ wechatAuthed: !wechatAuthed }),
+      realName,
+      onNameChange: e => this.setState({ realName: e.target ? e.target.value : '' }),
+      phone,
+      onPhoneChange: e => this.setState({ phone: e.target ? e.target.value : '' }),
+      fillWechatPhone: () => this.setState({ phone: '13852106621', wechatAuthed: true }),
+      tiers,
+      saved,
+      submitProfile: () => this.setState({ saved: true }),
+    };
+  }
+}
+</script>
+</body>
+</html>

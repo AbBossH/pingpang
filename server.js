@@ -888,42 +888,148 @@ async function api(req, res, path, urlObj) {
   if (req.method !== 'POST') fail(405, '请求方式错误');
   const data = await body(req);
 
-  if (path === '/api/register' || path === '/api/login') {
-    const email = clean(data.email, '邮箱', 254).toLowerCase();
-    const password = data.password;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== 'string' || password.length < 8 || password.length > 128) {
-      fail(400, '请输入有效邮箱及 8 至 128 位的密码');
-    }
-    const player = await row(pool, 'SELECT * FROM players WHERE email=$1', [email]);
-    if (path.endsWith('/login')) {
-      const [salt, hash] = player?.password_hash.split(':') ?? ['unregistered-user', '0'.repeat(128)];
-      const actual = await derive(password, salt, 64);
-      if (!timingSafeEqual(actual, Buffer.from(hash, 'hex')) || !player) fail(401, '邮箱或密码错误');
-      return issueSession(req, res, player.id);
-    } else {
-      if (player) fail(409, '邮箱已注册');
-      const nickname = clean(data.nickname, '昵称', 30);
-      const details = application(data);
-      let clubId = null;
-      if (data.club_id !== undefined && data.club_id !== null && data.club_id !== '') {
-        clubId = integer(data.club_id, '俱乐部编号');
-        const clubExists = await row(pool, 'SELECT id FROM clubs WHERE id=$1', [clubId]);
-        if (!clubExists) fail(400, '所选俱乐部不存在');
+  if (path === '/api/auth/wechat') {
+    let openid = optionalClean(req.headers['x-wx-openid'], 128);
+    let unionid = optionalClean(req.headers['x-wx-unionid'], 128);
+    if (!openid) {
+      const code = typeof data.code === 'string' ? data.code.trim() : '';
+      if (process.env.WECHAT_APPID && process.env.WECHAT_SECRET && code) {
+        const qs = new URLSearchParams({
+          appid: process.env.WECHAT_APPID,
+          secret: process.env.WECHAT_SECRET,
+          js_code: code,
+          grant_type: 'authorization_code',
+        });
+        const wxRes = await fetch(`https://api.weixin.qq.com/sns/jscode2session?${qs}`);
+        const wxData = await wxRes.json();
+        if (!wxRes.ok || wxData.errcode || !wxData.openid) {
+          fail(401, wxData?.errmsg ? `微信登录失败：${wxData.errmsg}` : '微信授权登录失败');
+        }
+        openid = wxData.openid;
+        unionid = unionid || optionalClean(wxData.unionid, 128);
+      } else if (!process.env.WECHAT_SECRET && process.env.DEV_WECHAT_LOGIN === 'true') {
+        openid = optionalClean(data.dev_openid, 128) || (code ? `dev_wx_${digest(code).slice(0, 16)}` : null);
       }
-      const salt = randomBytes(16).toString('hex');
-      const hash = (await derive(password, salt, 64)).toString('hex');
-      const created = await row(
-        pool,
-        `INSERT INTO players(email,nickname,password_hash,real_name,phone,initial_rating,rating,peak_rating_12m,rd,gender,city,club_id,club_bound_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$6,$6,$7,$8,$9,$10::integer,$11)
-         RETURNING id`,
-        [email, nickname, `${salt}:${hash}`, details.name, details.phone, details.points, RD_INIT, details.gender, details.city, clubId, clubId ? new Date() : null]
-      );
-      return issueSession(req, res, created.id);
     }
+    if (!openid) {
+      fail(400, '请通过微信小程序云托管访问，或配置 WECHAT_APPID 与 WECHAT_SECRET');
+    }
+
+    let isNew = false;
+    let player = await row(pool, 'SELECT * FROM players WHERE wechat_openid=$1', [openid]);
+    if (!player) {
+      isNew = true;
+      const fallbackNick = optionalClean(data.nickname, 30) || `微信球友${randomBytes(2).toString('hex').toUpperCase()}`;
+      try {
+        player = await row(
+          pool,
+          `INSERT INTO players(email,nickname,password_hash,wechat_openid,wechat_unionid,review_status,rating,initial_rating,peak_rating_12m,rd,gender,city)
+           VALUES (NULL,$1,NULL,$2,$3::text,'incomplete',1100,1100,1100,$4,'M','徐州市')
+           RETURNING *`,
+          [fallbackNick, openid, unionid, RD_INIT]
+        );
+      } catch (err) {
+        if (err.code !== '23505') throw err;
+        isNew = false;
+        player = await row(pool, 'SELECT * FROM players WHERE wechat_openid=$1', [openid]);
+      }
+    } else if (unionid && !player.wechat_unionid) {
+      await pool.query('UPDATE players SET wechat_unionid=$2 WHERE id=$1', [player.id, unionid]);
+    }
+    const sessionRes = await issueSession(req, res, player.id);
+    return { ...sessionRes, isNew, needsProfile: player.review_status === 'incomplete' };
+  }
+
+  if (path === '/api/login') {
+    const rawAccount = optionalClean(data.phone ?? data.account ?? data.email, 254);
+    const password = data.password;
+    if (!rawAccount || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+      fail(400, '请输入手机号（或邮箱）及 8 至 128 位的密码');
+    }
+    const isPhone = /^1[3-9]\d{9}$/.test(rawAccount);
+    const candidates = isPhone
+      ? await rows(pool, 'SELECT * FROM players WHERE phone=$1 AND password_hash IS NOT NULL ORDER BY id DESC', [rawAccount])
+      : await rows(pool, 'SELECT * FROM players WHERE email=$1 AND password_hash IS NOT NULL', [rawAccount.toLowerCase()]);
+    let matched = null;
+    for (const cand of candidates) {
+      const [salt, hash] = cand.password_hash.split(':');
+      const actual = await derive(password, salt, 64);
+      if (timingSafeEqual(actual, Buffer.from(hash, 'hex'))) {
+        matched = cand;
+        break;
+      }
+    }
+    if (!matched) {
+      if (!candidates.length) await derive(password, 'unregistered-user', 64);
+      fail(401, '账号或密码错误');
+    }
+    return issueSession(req, res, matched.id);
+  }
+
+  if (path === '/api/register') {
+    const rawEmail = optionalClean(data.email, 254);
+    const email = rawEmail ? rawEmail.toLowerCase() : null;
+    const password = data.password;
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
+      fail(400, '请输入 8 至 128 位的密码');
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      fail(400, '请输入有效邮箱');
+    }
+    const nickname = clean(data.nickname, '昵称', 30);
+    const details = application(data);
+    if (email) {
+      if (await row(pool, 'SELECT id FROM players WHERE email=$1', [email])) fail(409, '邮箱已注册');
+    } else if (await row(pool, 'SELECT id FROM players WHERE phone=$1 AND password_hash IS NOT NULL', [details.phone])) {
+      fail(409, '该手机号已注册');
+    }
+    let clubId = null;
+    if (data.club_id !== undefined && data.club_id !== null && data.club_id !== '') {
+      clubId = integer(data.club_id, '俱乐部编号');
+      const clubExists = await row(pool, 'SELECT id FROM clubs WHERE id=$1', [clubId]);
+      if (!clubExists) fail(400, '所选俱乐部不存在');
+    }
+    const salt = randomBytes(16).toString('hex');
+    const hash = (await derive(password, salt, 64)).toString('hex');
+    const created = await row(
+      pool,
+      `INSERT INTO players(email,nickname,password_hash,real_name,phone,initial_rating,rating,peak_rating_12m,rd,gender,city,club_id,club_bound_at)
+       VALUES ($1::text,$2,$3,$4,$5,$6,$6,$6,$7,$8,$9,$10::integer,$11)
+       RETURNING id`,
+      [email, nickname, `${salt}:${hash}`, details.name, details.phone, details.points, RD_INIT, details.gender, details.city, clubId, clubId ? new Date() : null]
+    );
+    return issueSession(req, res, created.id);
   }
 
   if (!me) fail(401, '请先登录');
+
+  if (path === '/api/auth/wechat-phone') {
+    const code = clean(data.code, '手机号授权码', 256);
+    if (!process.env.WECHAT_APPID || !process.env.WECHAT_SECRET) {
+      fail(400, '未配置微信密钥，请直接输入 11 位手机号');
+    }
+    const tokenQs = new URLSearchParams({
+      grant_type: 'client_credential',
+      appid: process.env.WECHAT_APPID,
+      secret: process.env.WECHAT_SECRET,
+    });
+    const tokenRes = await fetch(`https://api.weixin.qq.com/cgi-bin/token?${tokenQs}`);
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
+      fail(502, '获取微信调用凭证失败，请手工输入手机号');
+    }
+    const phoneRes = await fetch(`https://api.weixin.qq.com/wxa/business/getuserphonenumber?access_token=${encodeURIComponent(tokenData.access_token)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const phoneData = await phoneRes.json();
+    const phone = phoneData?.phone_info?.purePhoneNumber || phoneData?.phone_info?.phoneNumber;
+    if (!phoneRes.ok || phoneData.errcode || !phone) {
+      fail(400, '未获取到微信手机号，请手工输入');
+    }
+    return { phone };
+  }
 
   if (path === '/api/logout') {
     await pool.query('DELETE FROM sessions WHERE token_hash=$1', [digest(token)]);
@@ -956,13 +1062,23 @@ async function api(req, res, path, urlObj) {
 
   if (path === '/api/reapply') {
     const details = application(data);
+    const nickname = optionalClean(data.nickname, 30);
+    let clubId = null;
+    if (data.club_id !== undefined && data.club_id !== null && data.club_id !== '') {
+      clubId = integer(data.club_id, '俱乐部编号');
+      const clubExists = await row(pool, 'SELECT id FROM clubs WHERE id=$1', [clubId]);
+      if (!clubExists) fail(400, '所选俱乐部不存在');
+    }
     const updated = await row(
       pool,
       `UPDATE players
-       SET real_name=$2,
+       SET nickname = COALESCE($7::text, nickname),
+           real_name=$2,
            phone=$3,
            gender=$5,
            city=$6,
+           club_id = CASE WHEN club_id IS NULL AND $8::integer IS NOT NULL THEN $8::integer ELSE club_id END,
+           club_bound_at = CASE WHEN club_id IS NULL AND $8::integer IS NOT NULL THEN now() ELSE club_bound_at END,
            initial_rating=CASE WHEN EXISTS (SELECT 1 FROM rating_ledger WHERE player_id=$1) THEN initial_rating ELSE $4 END,
            rating=CASE WHEN EXISTS (SELECT 1 FROM rating_ledger WHERE player_id=$1) THEN rating ELSE $4 END,
            peak_rating_12m=CASE WHEN EXISTS (SELECT 1 FROM rating_ledger WHERE player_id=$1) THEN peak_rating_12m ELSE $4 END,
@@ -972,9 +1088,9 @@ async function api(req, res, path, urlObj) {
            reviewed_by=NULL
        WHERE id=$1 AND review_status IN ('incomplete','rejected')
        RETURNING id`,
-      [me.id, details.name, details.phone, details.points, details.gender, details.city]
+      [me.id, details.name, details.phone, details.points, details.gender, details.city, nickname, clubId]
     );
-    if (!updated) fail(409, '当前状态无法重新申请');
+    if (!updated) fail(409, '当前状态无法修改申请，如需改昵称或城市请在个人资料修改');
     return { ok: true };
   }
 

@@ -1,14 +1,50 @@
 {
   "pages": [
-    "pages/club/index",
+    "pages/events/index",
+    "pages/rankings/index",
+    "pages/clubs/index",
+    "pages/profile/index",
+    "pages/auth/index",
     "pages/rules/index"
   ],
   "window": {
-    "navigationBarTitleText": "球台 · 乒乓积分赛",
-    "navigationBarBackgroundColor": "#f6f4ef",
+    "navigationBarTitleText": "球台",
+    "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTextStyle": "black",
     "enablePullDownRefresh": true,
-    "backgroundColor": "#f6f4ef"
+    "backgroundColor": "#F5F6F8"
+  },
+  "tabBar": {
+    "color": "#575B63",
+    "selectedColor": "#1D4E89",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/events/index",
+        "text": "赛事",
+        "iconPath": "assets/tabs/events.png",
+        "selectedIconPath": "assets/tabs/events-active.png"
+      },
+      {
+        "pagePath": "pages/rankings/index",
+        "text": "排行",
+        "iconPath": "assets/tabs/rankings.png",
+        "selectedIconPath": "assets/tabs/rankings-active.png"
+      },
+      {
+        "pagePath": "pages/clubs/index",
+        "text": "俱乐部",
+        "iconPath": "assets/tabs/clubs.png",
+        "selectedIconPath": "assets/tabs/clubs-active.png"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的",
+        "iconPath": "assets/tabs/profile.png",
+        "selectedIconPath": "assets/tabs/profile-active.png"
+      }
+    ]
   },
   "sitemapLocation": "sitemap.json"
 }
