@@ -4,11 +4,11 @@
     "pages/rules/index"
   ],
   "window": {
-    "navigationBarTitleText": "球台 · 睢宁乒乓",
-    "navigationBarBackgroundColor": "#f3f1ec",
+    "navigationBarTitleText": "球台 · 乒乓积分赛",
+    "navigationBarBackgroundColor": "#f6f4ef",
     "navigationBarTextStyle": "black",
     "enablePullDownRefresh": true,
-    "backgroundColor": "#f3f1ec"
+    "backgroundColor": "#f6f4ef"
   },
   "sitemapLocation": "sitemap.json"
 }

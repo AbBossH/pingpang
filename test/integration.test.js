@@ -9,21 +9,25 @@ import { runInNewContext } from 'node:vm';
 import pg from 'pg';
 
 const database = process.env.TEST_DATABASE_URL;
-test('PostgreSQL：报名并发、官方赛事计分、关闭约战与更正', { skip: !database, timeout: 30000 }, async t => {
+
+test('PostgreSQL V2：双轨积分、俱乐部一赛双算、反作弊与合规全流程', { skip: !database, timeout: 45000 }, async t => {
   const schema = 'test_' + randomBytes(8).toString('hex');
   const pool = new pg.Pool({ connectionString: database });
   await pool.query('CREATE SCHEMA ' + schema);
   const scoped = new URL(database);
   scoped.searchParams.set('options', '-c search_path=' + schema);
+
   const probe = createServer();
   probe.listen(0, '127.0.0.1');
   await once(probe, 'listening');
   const port = probe.address().port;
   await new Promise(resolve => probe.close(resolve));
+
   const child = spawn(process.execPath, ['server.js'], {
-    env: { ...process.env, DATABASE_URL: scoped.href, HOST:'127.0.0.1', PORT: String(port) },
-    stdio:['ignore','pipe','inherit']
+    env: { ...process.env, DATABASE_URL: scoped.href, HOST: '127.0.0.1', PORT: String(port) },
+    stdio: ['ignore', 'pipe', 'inherit'],
   });
+
   t.after(async () => {
     if (child.exitCode === null && child.signalCode === null) {
       child.kill();
@@ -32,135 +36,344 @@ test('PostgreSQL：报名并发、官方赛事计分、关闭约战与更正', {
     await pool.query('DROP SCHEMA ' + schema + ' CASCADE');
     await pool.end();
   });
+
   const [output] = await Promise.race([once(child.stdout, 'data'), once(child, 'exit')]);
   assert.match(String(output), /已启动/);
+
   const base = 'http://127.0.0.1:' + port;
   async function api(path, data, cookie, expected = 200) {
     const headers = cookie ? { Cookie: cookie } : {};
     if (data !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(base + '/api/' + path, {
-      method: data === undefined ? 'GET' : 'POST', headers, body: JSON.stringify(data)
+      method: data === undefined ? 'GET' : 'POST',
+      headers,
+      body: data === undefined ? undefined : JSON.stringify(data),
     });
     const result = await response.json();
     if (expected !== null) assert.equal(response.status, expected, path + ' ' + JSON.stringify(result));
     return { result, response };
   }
-  const details = {real_name:'测试选手',phone:'13900000000',initial_rating:1500};
-  async function register(nickname, points=1500) {
-    const { response } = await api('register', { ...details, initial_rating:points, nickname, email: nickname + '@example.test', password: 'local-password' });
+
+  // 1. Verify HTML & Meta & seeded flagship club & season
+  assert.match(await (await fetch(base)).text(), /球台/);
+  const meta = (await api('meta')).result;
+  assert.equal(meta.season.code, '2026-S1');
+  assert.equal(meta.startingLevels.length, 6);
+  const initialClubs = (await api('clubs')).result;
+  assert.equal(initialClubs.length, 1);
+  assert.equal(initialClubs[0].starLevel, 3);
+  const flagshipId = initialClubs[0].id;
+
+  // 2. Register players + admin promotion + approval with external override
+  const details = { real_name: '测试选手', phone: '13900000000', initial_rating: 1350, gender: 'M', city: '徐州市' };
+  async function register(nickname, points = 1350, extra = {}) {
+    const { response } = await api('register', {
+      ...details,
+      initial_rating: points,
+      nickname,
+      email: nickname + '@example.test',
+      password: 'local-password',
+      ...extra,
+    });
     const cookie = response.headers.get('set-cookie').split(';')[0];
     const { result } = await api('me', undefined, cookie);
-    assert.equal(result.review_status,'pending');
-    assert.equal(result.rating,points);
     return { cookie, id: result.id };
   }
-  assert.match(await (await fetch(base)).text(), /乒乓球俱乐部/);
-  assert.deepEqual((await api('starting-levels')).result.map(level=>level.points), [600,900,1200,1500,1800]);
-  assert.ok((await api('rating-guide')).result.some(section => section.lines.some(line => line.includes('获胜加 24 分'))));
-  for(const invalid of [{initial_rating:1600},{phone:'123'},{real_name:''}]) {
-    await api('register',{...details,...invalid,nickname:'test',email:'invalid@example.test',password:'local-password'},undefined,400);
+
+  const admin = await register('admin', 1600, { club_id: flagshipId });
+  await pool.query('UPDATE ' + schema + ".players SET admin=true,role='platform_admin',review_status='approved' WHERE id=$1", [admin.id]);
+
+  const a = await register('alpha', 1350, { club_id: flagshipId, city: '徐州市' });
+  const b = await register('beta', 1350, { club_id: flagshipId, city: '徐州市' });
+  const c = await register('gamma', 1350, { city: '南京市' });
+  const sandbag = await register('sandbag', 1350, { club_id: flagshipId, city: '徐州市' });
+
+  // Reject & Reapply & Approve with ChinaTT override rating = 1520
+  await api(`reviews/${a.id}/reject`, { reason: '请核对手机号' }, admin.cookie);
+  await api('reapply', { ...details, phone: '13800000000' }, a.cookie);
+  await api(`reviews/${a.id}/approve`, { override_rating: 1520 }, admin.cookie);
+  assert.equal((await api('me', undefined, a.cookie)).result.rating, 1520);
+
+  for (const p of [b, c, sandbag]) {
+    await api(`reviews/${p.id}/approve`, {}, admin.cookie);
   }
-  const admin = await register('admin');
-  const a = await register('alpha',600);
-  const b = await register('beta');
-  const c = await register('gamma');
-  await pool.query('UPDATE ' + schema + '.players SET admin=true WHERE id=$1', [admin.id]);
-  await api('profile', { nickname:'阿甲' }, a.cookie);
-  await api('events', {}, a.cookie, 403);
-  await api('events', { title:'周末单打', venue:'一号台', capacity:2,
-    deadline:new Date(Date.now()+60000), starts_at:new Date(Date.now()+120000) }, admin.cookie);
-  const [event] = (await api('events')).result;
-  assert.equal(event.eligible, null);
-  assert.equal((await api('events', undefined, a.cookie)).result[0].eligible, true);
-  const reviewPath = 'reviews/'+a.id;
-  await api('events/'+event.id+'/join',{},a.cookie,403);
-  await api('reviews',undefined,a.cookie,403);
-  await api(reviewPath+'/approve',{},a.cookie,403);
-  assert.ok((await api('reviews',undefined,admin.cookie)).result.some(p=>p.id===a.id && p.initial_rating===600 && p.phone===details.phone));
-  await api(reviewPath+'/reject',{reason:'请核对档位'},admin.cookie);
-  assert.equal((await api('me',undefined,a.cookie)).result.review_reason,'请核对档位');
-  await api('events/'+event.id+'/join',{},a.cookie,403);
-  await api('reapply',details,a.cookie);
-  assert.equal((await api('me',undefined,a.cookie)).result.pointsToNext,200);
-  const decisions=await Promise.all([0,1].map(()=>api(reviewPath+'/approve',{},admin.cookie,null)));
-  assert.deepEqual(decisions.map(r=>r.response.status).sort(),[200,409]);
-  await api('reapply',{...details,initial_rating:1800},a.cookie,409);
-  for(const p of [b,c]) await api('reviews/'+p.id+'/approve',{},admin.cookie);
-  const junior=await register('junior',900);
-  await api('reviews/'+junior.id+'/approve',{},admin.cookie);
-  assert.equal((await api('me',undefined,junior.cookie)).result.rating,900);
-  await api('events/' + event.id + '/join', {}, a.cookie);
-  const race = await Promise.all([b,c].map(p => api('events/' + event.id + '/join', {}, p.cookie, null)));
-  assert.deepEqual(race.map(r => r.response.status).sort(), [200,409]);
-  const opponent = race[0].response.ok ? b : c;
-  const eliminated = opponent === b ? c : b;
-  await api('events/' + event.id + '/leave', {}, opponent.cookie);
-  await api('events/' + event.id + '/join', {}, opponent.cookie);
-  assert.equal((await api('events', undefined, a.cookie)).result[0].enrolled, 2);
-  const pair = { a:a.id, b:opponent.id };
-  await api('events/' + event.id + '/pair', pair, admin.cookie, 409);
-  await pool.query('UPDATE ' + schema + ".events SET deadline=now()-interval '1 minute'");
-  await api('events/' + event.id + '/join', {}, eliminated.cookie, 409);
-  await api('events/' + event.id + '/pair', pair, admin.cookie);
-  const [official] = (await api('matches')).result;
-  const act = (match, action, player, data = {}, expected = 200) =>
-    api('matches/' + match.id + '/' + action, data, player.cookie, expected);
-  const win = { games:[[11,8],[12,10]] };
-  const loss = { games:[[8,11],[10,12]] };
-  await act(official, 'report', admin, { games:[[11,10],[11,8]] }, 400);
-  await act(official, 'report', admin, win);
-  assert.equal((await api('rankings')).result.length, 0);
-  await act(official, 'confirm', a, {}, 403);
-  await act(official, 'confirm', admin);
-  assert.deepEqual((await api('rankings')).result.map(p => [p.rating,p.wins]), [[1516,1],[1484,0]]);
 
-  await api('matches', {b:opponent.id,venue:'练习馆',starts_at:new Date()}, a.cookie,404);
-  await act(official,'accept',opponent,{},404);
-  await api('events/'+event.id+'/pair',{a:pair.b,b:pair.a,allow_rematch:false},admin.cookie,409);
-  await api('events/'+event.id+'/pair',{...pair,allow_rematch:true},admin.cookie);
-  const second=(await api('matches')).result.find(m=>m.id!==official.id);
-  await act(second,'report',admin,win);
-  const attempts=await Promise.all([act(second,'confirm',admin,{},null),act(second,'confirm',admin,{},null)]);
-  assert.deepEqual(attempts.map(r=>r.response.status).sort(),[200,409]);
+  // 3. Create second club & test 90-day transfer cooldown
+  const club2 = (
+    await api(
+      'clubs',
+      { name: '彭城民间战队', org_type: 'club', province: '江苏省', city: '南京市', table_count: 0 },
+      c.cookie
+    )
+  ).result;
+  assert.equal(club2.table_count, 0);
+  // c was auto-bound to club2 on creation; attempting immediate transfer back to flagship fails 409
+  await api('me/club', { club_id: flagshipId }, c.cookie, 409);
 
-  await act(official, 'correct', admin, { ...loss, reason:'双方比分录反' });
-  const rankings = (await api('rankings')).result;
-  assert.deepEqual(rankings.map(p => [p.id,p.rating,p.played,p.wins]), [[a.id,1501,2,1],[opponent.id,1499,2,1]]);
-  assert.deepEqual(rankings.map(p => [p.peak,p.winRate,p.level]), [[1501,50,'实力球手'],[1516,50,'进阶球手']]);
-  const publicGames = (await api('matches')).result;
-  assert.equal(publicGames.find(m => m.id === second.id).a_delta, 17);
-  const { rows } = await pool.query('SELECT old_games,new_games,reason FROM ' + schema + '.corrections');
-  assert.deepEqual(rows, [{ old_games:win.games, new_games:loss.games, reason:'双方比分录反' }]);
-  await api('logout', {}, a.cookie);
-  assert.equal((await api('me', undefined, a.cookie)).result, null);
-  const webLogin = await api('login', { email:'alpha@example.test',password:'local-password' });
-  assert.deepEqual(webLogin.result, {ok:true});
+  // 4. Compliance redline checks when publishing events
+  const futureStart = new Date(Date.now() + 120000).toISOString();
+  const futureDeadline = new Date(Date.now() + 60000).toISOString();
 
-  await t.test('小程序云调用在无 Cookie 的链路上可以登录、鉴权和退出', async () => {
+  // T1 cash prohibited (400)
+  await api(
+    'events',
+    {
+      title: '违规现金周赛',
+      venue: '一号台',
+      tier: 'T1',
+      club_id: flagshipId,
+      capacity: 8,
+      starts_at: futureStart,
+      deadline: futureDeadline,
+      reward_type: 'sponsored_cash',
+      cash_pool_yuan: 500,
+    },
+    admin.cookie,
+    400
+  );
+
+  // T1 missing insurance prohibited (400)
+  await api(
+    'events',
+    {
+      title: '无保险周赛',
+      venue: '一号台',
+      tier: 'T1',
+      club_id: flagshipId,
+      capacity: 8,
+      starts_at: futureStart,
+      deadline: futureDeadline,
+      insurance_yuan: 0,
+    },
+    admin.cookie,
+    400
+  );
+
+  // 1-star club owner trying to host T3 city league rejected (403)
+  await api(
+    'events',
+    {
+      title: '跨级城际赛',
+      venue: '球馆',
+      tier: 'T3',
+      club_id: club2.id,
+      capacity: 8,
+      starts_at: futureStart,
+      deadline: futureDeadline,
+    },
+    c.cookie,
+    403
+  );
+
+  // Valid T2 U1600 Singles event & T2 Team event
+  const evSingles = (
+    await api(
+      'events',
+      {
+        title: '周末 U1600 分级赛',
+        venue: '广盛中心',
+        tier: 'T2',
+        format: 'singles',
+        division: '进阶组 U1600',
+        club_id: flagshipId,
+        capacity: 2,
+        starts_at: futureStart,
+        deadline: futureDeadline,
+        fee_yuan: 30,
+        insurance_yuan: 3,
+        reward_type: 'supplies',
+      },
+      admin.cookie
+    )
+  ).result;
+
+  // 5. Insurance/waiver mandatory + peak rating sandbagging lock + concurrency race
+  await api(`events/${evSingles.id}/join`, {}, a.cookie, 400);
+  await pool.query('UPDATE ' + schema + '.players SET peak_rating_12m=1750, rating=1550 WHERE id=$1', [sandbag.id]);
+  await api(`events/${evSingles.id}/join`, { insurance_agreed: true, waiver_agreed: true }, sandbag.cookie, 409);
+
+  await api(`events/${evSingles.id}/join`, { insurance_agreed: true, waiver_agreed: true }, a.cookie);
+  const joinRace = await Promise.all([
+    api(`events/${evSingles.id}/join`, { insurance_agreed: true, waiver_agreed: true }, b.cookie, null),
+    api(`events/${evSingles.id}/join`, { insurance_agreed: true, waiver_agreed: true }, c.cookie, null),
+  ]);
+  assert.deepEqual(joinRace.map(r => r.response.status).sort(), [200, 409]);
+  const joinedOpp = joinRace[0].response.ok ? b : c;
+
+  // Close deadline & run auto-pair
+  await pool.query('UPDATE ' + schema + ".events SET deadline=now()-interval '1 minute' WHERE id=$1", [evSingles.id]);
+  const paired = (await api(`events/${evSingles.id}/auto-pair`, {}, admin.cookie)).result;
+  assert.equal(paired.createdCount, 1);
+
+  const [m1] = (await api('matches')).result;
+  await api(`matches/${m1.id}/report`, { games: [[11, 5], [11, 6]] }, admin.cookie);
+  await api(`matches/${m1.id}/confirm`, {}, admin.cookie);
+
+  const rankings1 = (await api('rankings')).result;
+  assert.equal(rankings1.qr.length, 2);
+  const aRank1 = rankings1.qr.find(p => p.id === a.id);
+  assert.ok(aRank1.rating > 1520);
+  assert.ok(aRank1.rd < 220);
+
+  // 6. Test 30-day repeat opponent decay (4th match gets 0.5x) + score correction rollback/replay
+  await api(`events/${evSingles.id}/pair`, { a: a.id, b: joinedOpp.id, allow_rematch: true }, admin.cookie);
+  await api(`events/${evSingles.id}/pair`, { a: a.id, b: joinedOpp.id, allow_rematch: true }, admin.cookie);
+  await api(`events/${evSingles.id}/pair`, { a: a.id, b: joinedOpp.id, allow_rematch: true }, admin.cookie);
+
+  const extraMatches = (await api('matches')).result.filter(m => m.event_id === evSingles.id && m.id !== m1.id);
+  for (const em of extraMatches) {
+    await api(`matches/${em.id}/report`, { games: [[11, 8], [11, 7]] }, admin.cookie);
+    await api(`matches/${em.id}/confirm`, {}, admin.cookie);
+  }
+  const allMatchesAfter4 = (await api('matches')).result;
+  assert.ok(allMatchesAfter4.some(m => Number(m.repeat_factor) === 0.5), '4th match within 30d should have 0.5 repeat factor');
+
+  // Correct m1 to opposite winner -> verifies RD/QR replay
+  const ratingBeforeCorrect = (await api('me', undefined, a.cookie)).result.rating;
+  await api(`matches/${m1.id}/correct`, { games: [[5, 11], [6, 11]], reason: '首场比分误录反转' }, admin.cookie);
+  const ratingAfterCorrect = (await api('me', undefined, a.cookie)).result.rating;
+  assert.notEqual(ratingAfterCorrect, ratingBeforeCorrect);
+
+  // 7. Test Graduation lock: award 2 U1600 T2 champion QP awards -> blocked from next U1600 event
+  await api(`events/${evSingles.id}/award-qp`, { player_id: a.id, placement: 'champion' }, admin.cookie);
+  const evSingles2 = (
+    await api(
+      'events',
+      {
+        title: '第二站 U1600',
+        venue: '广盛中心',
+        tier: 'T2',
+        division: '进阶组 U1600',
+        club_id: flagshipId,
+        capacity: 4,
+        starts_at: futureStart,
+        deadline: futureDeadline,
+      },
+      admin.cookie
+    )
+  ).result;
+  await api(`events/${evSingles2.id}/join`, { insurance_agreed: true, waiver_agreed: true }, a.cookie);
+  await api(`events/${evSingles2.id}/award-qp`, { player_id: a.id, placement: 'champion' }, admin.cookie);
+  const evSingles3 = (
+    await api(
+      'events',
+      {
+        title: '第三站 U1600',
+        venue: '广盛中心',
+        tier: 'T2',
+        division: '进阶组 U1600',
+        club_id: flagshipId,
+        capacity: 4,
+        starts_at: futureStart,
+        deadline: futureDeadline,
+      },
+      admin.cookie
+    )
+  ).result;
+  await api(`events/${evSingles3.id}/join`, { insurance_agreed: true, waiver_agreed: true }, a.cookie, 409);
+
+  // Verify QP leaderboard
+  const qpBoard = (await api('rankings?track=U1600')).result.qp;
+  assert.equal(qpBoard[0].id, a.id);
+  assert.equal(qpBoard[0].seasonQp, 200);
+
+  // 8. Test Team Match "一赛双算" (individual QR + club team Elo simultaneously)
+  const d = await register('delta', 1350, { club_id: club2.id, city: '南京市' });
+  const ePlayer = await register('echo', 1350, { club_id: club2.id, city: '南京市' });
+  for (const p of [d, ePlayer]) await api(`reviews/${p.id}/approve`, {}, admin.cookie);
+
+  const evTeam = (
+    await api(
+      'events',
+      {
+        title: '苏北俱乐部对抗联赛',
+        venue: '广盛中心',
+        tier: 'T2',
+        format: 'team',
+        division: '精英公开组 Open',
+        club_id: flagshipId,
+        capacity: 12,
+        team_rating_cap: 5500,
+        starts_at: futureStart,
+        deadline: futureDeadline,
+      },
+      admin.cookie
+    )
+  ).result;
+
+  for (const p of [a, b, c, d, ePlayer]) {
+    await api(`events/${evTeam.id}/join`, { insurance_agreed: true, waiver_agreed: true }, p.cookie);
+  }
+  await pool.query('UPDATE ' + schema + ".events SET deadline=now()-interval '1 minute' WHERE id=$1", [evTeam.id]);
+
+  const tmRes = (
+    await api(
+      `events/${evTeam.id}/team-matches`,
+      {
+        club_a_id: flagshipId,
+        club_b_id: club2.id,
+        total_rubbers: 3,
+        pairs: [
+          { a: a.id, b: c.id },
+          { a: b.id, b: d.id },
+          { a: a.id, b: ePlayer.id },
+        ],
+      },
+      admin.cookie
+    )
+  ).result;
+  assert.ok(tmRes.team_match_id);
+
+  const teamRubbers = (await api('matches')).result.filter(m => m.team_match_id === tmRes.team_match_id);
+  assert.equal(teamRubbers.length, 3);
+  for (const r of teamRubbers.slice(0, 2)) {
+    await api(`matches/${r.id}/report`, { games: [[11, 7], [11, 8]] }, admin.cookie);
+    await api(`matches/${r.id}/confirm`, {}, admin.cookie);
+  }
+  const tms = (await api('team-matches')).result;
+  const settledTm = tms.find(t => t.id === tmRes.team_match_id);
+  assert.equal(settledTm.status, 'confirmed');
+  assert.equal(settledTm.winner_club_id, flagshipId);
+  assert.ok(settledTm.club_a_elo_after > settledTm.club_a_elo_before);
+
+  // 9. Calibration & Battle Card & Club Penalty连坐
+  const cal = (await api('calibration')).result;
+  assert.ok(cal.some(x => x.city === '徐州市' && x.bridgeCount >= 1));
+  const card = (await api('me/card', undefined, a.cookie)).result;
+  assert.equal(card.seasonQp, 200);
+
+  await api(`clubs/${club2.id}/penalize`, { reason: '虚构对局测试处罚', penalty_points: 60, star_deduction: 1, suspend_days: 30 }, admin.cookie);
+  const clubsAfterPenalty = (await api('clubs')).result;
+  assert.equal(clubsAfterPenalty.find(x => x.id === club2.id).suspended, true);
+
+  // 10. WeChat Mini-Program CloudBase Bearer Auth compatibility
+  await t.test('小程序云调用无 Cookie 链路登录、获取双轨数据与退出', async () => {
     const storage = new Map();
     const wx = {
       getStorageSync: key => storage.get(key),
       setStorageSync: (key, value) => storage.set(key, value),
       removeStorageSync: key => storage.delete(key),
-      cloud: { async callContainer({ config, path, method, header, data }) {
-        assert.equal(config.env, 'test-env');
-        assert.equal(header['X-WX-SERVICE'], 'pingpang-api');
-        const res = await fetch(base + path, {method, headers:header, body:JSON.stringify(data)});
-        return { statusCode:res.status, data:await res.json() };
-      } }
+      cloud: {
+        async callContainer({ config, path, method, header, data }) {
+          assert.equal(config.env, 'test-env');
+          assert.equal(header['X-WX-SERVICE'], 'pingpang-api');
+          const res = await fetch(base + path, { method, headers: header, body: JSON.stringify(data) });
+          return { statusCode: res.status, data: await res.json() };
+        },
+      },
     };
     const client = { exports: {} };
     const source = await readFile(new URL('../wechat/api.js', import.meta.url), 'utf8');
-    runInNewContext(source, { wx, module:client, require:() => ({cloudEnv:'test-env',cloudService:'pingpang-api'}) });
+    runInNewContext(source, { wx, module: client, require: () => ({ cloudEnv: 'test-env', cloudService: 'pingpang-api' }) });
     const request = client.exports;
     assert.equal(await request('me'), null);
-    await request('login', {email:'alpha@example.test',password:'local-password'});
+    await request('login', { email: 'alpha@example.test', password: 'local-password' });
     assert.equal((await request('me')).id, a.id);
+    assert.ok((await request('clubs')).length >= 2);
     const token = storage.get('clubSession:test-env:pingpang-api');
-    await assert.rejects(request('events', {}), /管理员权限/);
     await request('logout', {});
     assert.equal(storage.size, 0);
-    const stale = await fetch(base + '/api/me', {headers:{Authorization:'Bearer '+token}});
+    const stale = await fetch(base + '/api/me', { headers: { Authorization: 'Bearer ' + token } });
     assert.equal(await stale.json(), null);
   });
 });

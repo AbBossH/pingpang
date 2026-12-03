@@ -1,71 +1,123 @@
 .shell {
-  --page: #f3f1ec;
+  --page: #f6f4ef;
   --surface: #ffffff;
-  --field: #faf9f6;
-  --text: #222824;
-  --muted: #505a53;
-  --line: #d0d5ce;
-  --accent: #245840;
-  --accent-text: #ffffff;
-  --selected: #e3ede5;
-  --error: #922b26;
+  --surface-alt: #ece9e1;
+  --obsidian: #131c2e;
+  --text: #141923;
+  --text-sub: #343d4d;
+  --muted: #4a5568;
+  --line: #c5ccd6;
+  --red: #c42030;
+  --red-soft: #fdecef;
+  --teal: #0b6d70;
+  --teal-soft: #e6f4f4;
+  --gold: #9a5b00;
+  --gold-soft: #fef4dd;
+  --navy: #18355c;
+  --navy-soft: #eaf1fa;
+  --error: #b81d2c;
+  --fs-base: 18px;
+  --fs-sm: 15px;
+  --fs-lg: 20px;
+  --fs-title: 22px;
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 28rpx 28rpx calc(36rpx + env(safe-area-inset-bottom));
+  padding: 24rpx 24rpx calc(50rpx + env(safe-area-inset-bottom));
   background: var(--page);
   color: var(--text);
-  font-family: sans-serif;
-  font-size: 17px;
-  line-height: 1.55;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+  font-size: var(--fs-base);
+  line-height: 1.62;
+}
+
+.shell.large-font {
+  --fs-base: 21px;
+  --fs-sm: 18px;
+  --fs-lg: 23px;
+  --fs-title: 25px;
 }
 
 .shell.night {
-  --page: #171a1c;
-  --surface: #222729;
-  --field: #191d1f;
-  --text: #f0eee8;
-  --muted: #c2c9c4;
-  --line: #707b75;
-  --accent: #a8d8b8;
-  --accent-text: #172c20;
-  --selected: #303e35;
-  --error: #ffbdb6;
+  --page: #0d121c;
+  --surface: #161f30;
+  --surface-alt: #1f2b42;
+  --obsidian: #090d16;
+  --text: #ffffff;
+  --text-sub: #e5ebf5;
+  --muted: #c2cde0;
+  --line: #445370;
+  --red: #ff6b78;
+  --red-soft: rgba(255, 107, 120, 0.18);
+  --teal: #45d8db;
+  --teal-soft: rgba(69, 216, 219, 0.16);
+  --gold: #ffca57;
+  --gold-soft: rgba(255, 202, 87, 0.16);
+  --navy: #8bb8f5;
+  --navy-soft: rgba(139, 184, 245, 0.18);
+  --error: #ff8e99;
 }
 
 .card, .rank {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12rpx;
-  padding: 24rpx;
+  border: 2rpx solid var(--line);
+  border-radius: 22rpx;
+  padding: 26rpx;
   margin: 20rpx 0;
   overflow-wrap: anywhere;
+  box-shadow: 0 6rpx 18rpx rgba(20, 25, 35, 0.06);
 }
 
-.heading { font-size: 20px; font-weight: 700; }
-.empty, .error { padding: 20rpx 0; }
-.empty { color: var(--muted); }
-.error { color: var(--error); }
+.heading {
+  font-size: var(--fs-lg);
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.35;
+}
+.empty, .error { padding: 28rpx 0; text-align: center; font-size: var(--fs-base); }
+.empty { color: var(--text-sub); }
+.error { color: var(--error); font-weight: 700; text-align: left; }
+
+.badges { display: flex; flex-wrap: wrap; gap: 10rpx; margin-bottom: 12rpx; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+.pill.red { background: var(--red-soft); color: var(--red); }
+.pill.teal { background: var(--teal-soft); color: var(--teal); }
+.pill.gold { background: var(--gold-soft); color: var(--gold); }
+.pill.navy { background: var(--navy-soft); color: var(--navy); }
 
 button {
   box-sizing: border-box;
-  min-height: 48px;
-  padding: 12rpx 24rpx;
+  min-height: 52px;
+  padding: 14rpx 24rpx;
   margin: 16rpx 0 0;
-  border-radius: 10rpx;
-  background: var(--accent);
-  color: var(--accent-text);
-  font-size: 17px;
+  border-radius: 18rpx;
+  background: var(--red);
+  color: #ffffff;
+  font-size: var(--fs-base);
   font-weight: 700;
   line-height: 1.4;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-
 button::after { border: 0; }
 button.plain, button[disabled] {
-  border: 1px solid var(--line);
-  background: var(--field);
-  color: var(--muted);
+  border: 2rpx solid var(--line);
+  background: var(--surface-alt);
+  color: var(--text);
 }
-.button-hover { opacity: .78; }
+button.sm {
+  min-height: 44px;
+  padding: 10rpx 18rpx;
+  font-size: var(--fs-sm);
+  margin-top: 10rpx;
+}
+.button-hover { opacity: .82; }

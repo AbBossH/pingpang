@@ -1,1 +1,16 @@
-.guide-line { margin-top: 16rpx; }
+.guide-tag {
+  display: inline-block;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--navy-soft);
+  color: var(--navy);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  margin-bottom: 12rpx;
+}
+.guide-line {
+  margin-top: 14rpx;
+  color: var(--text);
+  font-size: var(--fs-base);
+  line-height: 1.65;
+}

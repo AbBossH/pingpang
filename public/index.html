@@ -3,33 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101012">
-<title>球台 · 乒乓球俱乐部</title>
+<meta name="theme-color" content="#F6F4EF">
+<title>球台 · 中老年乒乓球积分大厅</title>
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
 <body>
 <header class="top">
   <div class="wrap top-inner">
-    <a class="brand" href="#events"><span class="mark" aria-hidden="true">◒</span> 球台</a>
-    <nav aria-label="主要导航">
-      <a href="#events">赛事</a><a href="#rankings">排行榜</a>
+    <a class="brand" href="#events">
+      <span class="mark" aria-hidden="true"><span></span></span>
+      <span class="brand-text">球台 <small>乒乓积分</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主要导航">
+      <a href="#events">赛事</a>
+      <a href="#rankings">排行</a>
+      <a href="#clubs">俱乐部</a>
+      <a href="#rules">规则</a>
+      <a href="#profile">我的</a>
     </nav>
-    <button id="account" class="secondary">登录 / 注册</button>
+    <div class="top-tools">
+      <button id="font-toggle" type="button" class="secondary tool-btn" aria-label="切换超大字模式">字号：标准</button>
+      <button id="theme-toggle" type="button" class="secondary tool-btn" aria-label="切换日夜显示">日间护眼</button>
+      <button id="account" type="button" class="primary-tool">登录 / 登记</button>
+    </div>
   </div>
 </header>
+
 <main class="wrap">
-  <div id="view" aria-busy="true"><p>正在加载…</p></div>
+  <div id="view" aria-busy="true"><p class="empty">正在加载比赛与积分，请稍候…</p></div>
 </main>
-<footer class="wrap">球台 · 乒乓球俱乐部</footer>
+
+<footer class="wrap site-footer">
+  <div><strong>球台 · 全国乒乓球积分竞技平台</strong> · 让每一位球友都能找准水平、安全快乐打球</div>
+  <div class="footer-note">周赛、月赛不设现金奖池，含单日赛事意外险保障</div>
+</footer>
+
+<nav class="bottom-nav" aria-label="手机底部导航">
+  <a href="#events"><span>🏓</span><small>赛事</small></a>
+  <a href="#rankings"><span>🏆</span><small>排行</small></a>
+  <a href="#clubs"><span>🏠</span><small>俱乐部</small></a>
+  <a href="#rules"><span>📖</span><small>规则</small></a>
+  <a href="#profile"><span>👤</span><small>我的</small></a>
+</nav>
+
 <dialog id="dialog" aria-labelledby="dialog-title">
-  <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close" type="button" class="secondary" aria-label="关闭">×</button></div>
+  <div class="dialog-head">
+    <h2 id="dialog-title"></h2>
+    <button id="close" type="button" class="secondary close-btn" aria-label="关闭窗口">关闭</button>
+  </div>
   <form id="action-form">
     <div id="fields"></div>
     <p id="form-error" role="alert"></p>
-    <button id="submit" type="submit">确认</button>
+    <button id="submit" type="submit" class="submit-btn">确认提交</button>
   </form>
 </dialog>
-<div id="notice" role="status"></div>
+
+<div id="notice" role="status" aria-live="polite"></div>
 </body>
 </html>
