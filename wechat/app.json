@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/club/index",
+    "pages/rules/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "球台 · 睢宁乒乓",
+    "navigationBarBackgroundColor": "#f3f1ec",
+    "navigationBarTextStyle": "black",
+    "enablePullDownRefresh": true,
+    "backgroundColor": "#f3f1ec"
+  },
+  "sitemapLocation": "sitemap.json"
+}

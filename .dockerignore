@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!public
+!public/**
+!scripts
+!scripts/**
+!rules.js
+!schema.sql
+!server.js
+!deploy
+!deploy/Dockerfile
+**/.DS_Store

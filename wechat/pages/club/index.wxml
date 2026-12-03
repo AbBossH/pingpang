@@ -1,0 +1,119 @@
+<template name="event">
+      <view class="card">
+        <view class="heading">{{item.title}}</view>
+        <view class="event-status">{{item.entryStatus}}</view>
+        <view class="event-detail">开赛 {{item.when}}</view>
+        <view>{{item.venue}}</view>
+        <view class="badge">{{item.division || '公开组'}} · 混合单打</view>
+        <view class="event-detail">报名截止 {{item.cutoff}}</view>
+        <view>已报 {{item.enrolled}} / {{item.capacity}} 人<text wx:if="{{item.entryStatus==='报名中'}}">，剩 {{item.remaining}} 个名额</text></view>
+        <view wx:if="{{item.eligibilityNote}}" class="record">{{item.eligibilityNote}}</view>
+        <button wx:if="{{item.action}}" class="{{item.action==='leave'?'plain':''}}" disabled="{{busy}}" data-id="{{item.id}}" data-action="{{item.action}}" bindtap="act">{{labels[item.action]}}</button>
+        <view wx:if="{{item.joined && !item.elapsed && !item.pairings.length}}" class="record">报名截止后，可在这里查看对阵。</view>
+        <button wx:if="{{item.pairings.length || item.joined}}" class="plain" data-id="{{item.id}}" bindtap="togglePairings">{{expandedEvent===item.id?'收起对阵':'查看对阵'}}</button>
+        <view wx:if="{{expandedEvent===item.id}}" class="pairings">
+          <view wx:if="{{!item.pairings.length}}" class="empty">暂无已公布的对阵。</view>
+          <template wx:for="{{item.pairings}}" wx:for-item="match" wx:key="id" is="match" data="{{item:match, labels:labels}}"/>
+        </view>
+      </view>
+</template>
+<template name="match"><view class="card"><text class="badge">{{item.event_title || '历史比赛'}} · {{item.state}}</text><view class="heading">{{item.a_name}} 对 {{item.b_name}}</view><view>{{item.when}} · {{item.venue}}</view><view>{{item.score}}</view><view wx:if="{{item.delta}}">{{item.delta}}</view><view wx:if="{{item.dispute}}">异议：{{item.dispute}}</view><view wx:if="{{item.actions.length}}" class="row"><button wx:for="{{item.actions}}" wx:for-item="op" wx:key="*this" data-id="{{item.id}}" data-action="{{op}}" bindtap="act">{{labels[op]}}</button></view></view></template>
+<view class="shell {{night ? 'night' : ''}}">
+  <view class="hero">
+    <view><view class="title">乒乓球积分赛</view><view class="venue">卡派主办 · 广盛家具城</view></view>
+    <button class="plain theme-control" bindtap="toggleTheme" aria-expanded="{{themeMenu}}">主题 · {{themeLabel}}</button>
+  </view>
+  <view wx:if="{{themeMenu}}" class="theme-options">
+    <button wx:for="{{themeOptions}}" wx:key="*this" data-index="{{index}}" bindtap="changeTheme" class="theme-option {{themeIndex===index ? '' : 'plain'}}" aria-pressed="{{themeIndex===index}}">{{item}}</button>
+  </view>
+  <view class="nav"><view wx:for="{{tabs}}" wx:key="*this" class="tab {{tab===item?'active':''}}" data-tab="{{item}}" bindtap="switchTab">{{item}}</view></view>
+  <view wx:if="{{error && !editor}}" class="error">{{error}}</view>
+  <view wx:if="{{editor}}" class="card">
+    <view class="heading">{{editor.title}}</view>
+    <view wx:if="{{editor.event}}" class="selection">
+      <view>{{editor.event.title}}</view>
+      <view>{{editor.event.when}} · {{editor.event.venue}}</view>
+      <view wx:if="{{editor.action==='login'}}">登录后继续报名。</view>
+    </view>
+    <view wx:for="{{editor.summary}}" wx:key="*this" class="summary">{{item}}</view>
+    <view wx:if="{{editor.action==='publish'}}" class="rules">报名截止后可安排对阵，请留出赛前排赛时间。</view>
+    <view wx:if="{{editor.action==='correct'}}" class="rules">保存后将从这场比赛起重新计算积分。</view>
+    <view wx:if="{{editor.action==='register' || editor.action==='reapply'}}" class="rules">审核通过后即可报名。已有计分战绩的选手保留原积分。</view>
+    <view wx:for="{{editor.fields}}" wx:key="key" id="field-{{index}}" class="field {{fieldError && fieldError.index===index ? 'invalid' : ''}}">
+      <text>{{item.label}}</text>
+      <picker wx:if="{{item.options}}" range="{{item.options}}" range-key="nickname" data-index="{{index}}" bindchange="pick"><view class="control">{{item.display || '请选择'}}</view></picker>
+      <picker wx:elif="{{item.kind==='date' || item.kind==='time'}}" mode="{{item.kind}}" value="{{item.value}}" data-index="{{index}}" bindchange="change"><view class="control">{{item.value || '请选择'}}</view></picker>
+      <input wx:else class="control" adjust-position="{{true}}" cursor-spacing="72" confirm-type="done" password="{{item.kind==='password'}}" type="{{item.kind==='number'?'number':'text'}}" placeholder="{{item.placeholder}}" placeholder-class="control-placeholder" aria-label="{{item.label}}" maxlength="{{item.max || 500}}" value="{{item.value}}" data-index="{{index}}" bindinput="change"/>
+      <view wx:if="{{fieldError && fieldError.index===index}}" class="field-error" aria-role="alert">{{fieldError.message}}</view>
+    </view>
+    <view wx:if="{{editor.games}}">
+      <view class="score-row score-header"><text>局次</text><text>{{editor.matchNames[0]}}</text><text>{{editor.matchNames[1]}}</text></view>
+      <view wx:for="{{editor.games}}" wx:for-item="game" wx:for-index="gameIndex" wx:key="number" class="score-row">
+        <text>第 {{gameIndex + 1}} 局</text>
+        <input class="control score-input" adjust-position="{{true}}" cursor-spacing="72" confirm-type="done" type="number" value="{{game.scores[0]}}" data-game="{{gameIndex}}" data-side="0" bindinput="changeScore" aria-label="第 {{gameIndex + 1}} 局 {{editor.matchNames[0]}} 得分"/>
+        <input class="control score-input" type="number" value="{{game.scores[1]}}" data-game="{{gameIndex}}" data-side="1" bindinput="changeScore" aria-label="第 {{gameIndex + 1}} 局 {{editor.matchNames[1]}} 得分"/>
+      </view>
+      <view class="rules">两局已分胜负时，第三局留空。</view>
+    </view>
+    <view wx:if="{{error}}" id="editor-error" class="error" aria-role="alert">{{error}}</view>
+    <view class="row"><button disabled="{{busy}}" bindtap="submit">{{editor.action==='join' ? '确认报名' : editor.action==='leave' ? '确认退赛' : editor.title}}</button><button disabled="{{busy}}" class="plain" bindtap="cancel">取消</button></view>
+    <button wx:if="{{editor.action==='login'}}" class="plain" disabled="{{busy}}" data-action="register" bindtap="act">首次参赛？注册</button>
+    <button wx:if="{{editor.action==='register'}}" class="plain" disabled="{{busy}}" data-action="login" bindtap="act">已有账号？登录</button>
+  </view>
+  <block wx:else>
+    <view wx:if="{{loadError}}" class="card">
+      <view class="error">{{loadError}}</view>
+      <button class="plain" bindtap="refresh">重新加载</button>
+    </view>
+    <view wx:if="{{loadWarning}}" class="card"><view>{{loadWarning}}</view><button class="plain" bindtap="refresh">重试加载</button></view>
+    <view wx:if="{{loading && !loaded}}" class="empty">正在加载赛事和积分…</view>
+    <block wx:if="{{loaded}}">
+    <block wx:if="{{tab==='赛事'}}">
+      <button wx:if="{{me.admin}}" data-action="publish" bindtap="act">发布赛事</button>
+      <template wx:for="{{events}}" wx:key="id" is="event" data="{{item:item, labels:labels, busy:busy, expandedEvent:expandedEvent}}"/>
+      <view wx:if="{{!events.length}}" class="empty">暂无即将开赛的赛事</view>
+      <button wx:if="{{history.length}}" class="plain" bindtap="toggleHistory">{{showHistory?'收起历史赛事':'查看历史赛事'}}</button>
+      <block wx:if="{{showHistory}}">
+        <template wx:for="{{history}}" wx:key="id" is="event" data="{{item:item, labels:labels, busy:busy, expandedEvent:expandedEvent}}"/>
+      </block>
+      <navigator url="/pages/rules/index" class="rules-link">赛制与积分规则 ›</navigator>
+    </block>
+    <block wx:if="{{tab==='我的'}}">
+      <view wx:if="{{nextMatch}}" class="card">
+        <view class="badge">下一场比赛</view>
+        <view class="heading">对手 {{nextMatch.a===me.id ? nextMatch.b_name : nextMatch.a_name}}</view>
+        <view>开赛 {{nextMatch.when}}</view>
+        <view>地点 {{nextMatch.venue}}</view>
+      </view>
+      <view wx:if="{{me}}" class="card">
+        <view class="heading">{{me.nickname}}</view>
+        <view class="rating">{{me.rating}} 分 · {{me.level}}</view>
+        <view wx:if="{{own}}">第 {{own.rank}} 名 · {{own.wins}} 胜 {{own.played - own.wins}} 负 · 胜率 {{own.winRate}}%</view>
+        <view wx:else>首场赛果确认后上榜</view>
+        <view>历史最高 {{own ? own.peak : me.rating}} 分</view>
+        <view wx:if="{{me.nextLevel}}">距「{{me.nextLevel}}」还差 {{me.pointsToNext}} 分</view><view wx:else>已达最高档</view>
+        <view class="row"><button class="plain" data-action="profile" bindtap="act">修改昵称</button><button class="plain" data-action="logout" bindtap="act">退出登录</button></view>
+      </view>
+      <view wx:if="{{me}}" class="card"><view class="heading">{{reviewLabel}}</view><view wx:if="{{me.review_status==='pending'}}">审核通过后，回到「赛事」报名。</view><view wx:if="{{me.review_reason}}">{{me.review_reason}}</view>
+        <button wx:if="{{me.review_status==='rejected' || me.review_status==='incomplete'}}" data-action="reapply" bindtap="act">提交注册资料</button></view>
+      <block wx:if="{{me.admin}}"><view class="heading">注册审核</view><view wx:if="{{reviews && !reviews.length}}" class="empty">暂无待审核申请</view>
+        <view wx:for="{{reviews}}" wx:key="id" class="card"><view>{{item.real_name}} · {{item.nickname}}</view><view>{{item.phone}} · 初始积分 {{item.initial_rating}}</view>
+        <view class="row"><button data-id="{{item.id}}" data-action="approve" bindtap="act">通过</button><button class="plain" data-id="{{item.id}}" data-action="reject" bindtap="act">退回</button></view></view></block>
+      <view wx:if="{{!me}}" class="row"><button data-action="login" bindtap="act">登录</button><button class="plain" data-action="register" bindtap="act">注册</button></view>
+    </block>
+    <block wx:if="{{tab==='排名'}}">
+      <navigator url="/pages/rules/index" class="rules-link">积分规则 ›</navigator>
+      <view wx:for="{{ranks}}" wx:key="id" class="rank">
+        <view><view>第 {{item.rank}} 名　{{item.nickname}}</view><view class="record">{{item.wins}} 胜 {{item.played - item.wins}} 负 · 胜率 {{item.winRate}}%</view></view>
+        <view class="rating">{{item.rating}} 分</view>
+      </view>
+      <view wx:if="{{!ranks.length}}" class="empty">完成首场计分比赛后上榜</view>
+    </block>
+    <block wx:if="{{tab==='我的' && me}}">
+      <view class="heading">我的对阵与赛果</view>
+      <template wx:for="{{visible}}" wx:key="id" is="match" data="{{item:item, labels:labels}}"/>
+      <view wx:if="{{!visible.length}}" class="empty">暂无比赛记录</view>
+    </block>
+    </block>
+  </block>
+</view>

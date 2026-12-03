@@ -1,0 +1,8 @@
+<view class="shell {{night ? 'night' : ''}}">
+  <view wx:if="{{error}}" class="error">{{error}}<button bindtap="load">重试</button></view>
+  <view wx:elif="{{!sections.length}}" class="empty">正在加载积分规则…</view>
+  <view wx:for="{{sections}}" wx:key="title" class="card">
+    <view class="heading">{{item.title}}</view>
+    <view wx:for="{{item.lines}}" wx:for-item="line" wx:key="*this" class="guide-line">{{line}}</view>
+  </view>
+</view>

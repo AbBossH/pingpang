@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+deploy/.env
+deploy/.env.*
+!deploy/.env.example
+
+# Build / deployment archives
+deploy/*.zip
+
+# WeChat DevTools private config
+wechat/project.private.config.json
+
+# OS & editor files
+.DS_Store
+**/.DS_Store
+*.log

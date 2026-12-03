@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: pingpang
+      POSTGRES_PASSWORD: pingpang_local
+      POSTGRES_DB: pingpang
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pingpang_data:/var/lib/postgresql/data
+
+volumes:
+  pingpang_data:
